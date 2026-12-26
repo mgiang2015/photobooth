@@ -1,0 +1,123 @@
+# Admin guide
+
+For the person who runs the photobooth: choosing templates and backgrounds, looking after an event and helping guests. No technical knowledge needed.
+
+Open the admin site in any browser and sign in. Your support engineer gives you the address and your account. Changes you save reach the tablet within about 15 seconds, as long as it is online.
+
+## What guests see
+
+1. They tap **Tap to start**.
+2. They pick a template. Each one shows how many photos it takes.
+3. The booth counts down and takes each photo.
+4. They see the strip as it will print. They can print it, retake one photo or retake all.
+5. The strip prints, and a QR code appears. Scanning it opens a page with the photos in colour.
+
+![The guest screens](images/guest.jpg)
+
+If nobody touches the screen for a minute, the booth starts over by itself.
+
+## Templates
+
+A template is the artwork around the photos. **The artwork decides how many photos are taken:** one transparent window is one photo, so artwork with 3 windows takes 3 photos.
+
+### Make the artwork
+
+Use any design tool that can export a PNG with transparency, such as Canva (paid plan), Photoshop or Figma.
+
+- Make it **1152 pixels wide**. Any height works, because the paper is a roll. For 3 photos, about 2700 is a good height.
+- Leave a **fully transparent window** for each photo: 1, 2 or 3 of them.
+- Use strong black shapes and large text. The strip prints in black and white, so pale colours turn into dots or vanish. The download keeps your colours.
+- Export as **PNG with a transparent background**. A JPG has no transparency.
+
+### Upload it
+
+1. Open **Templates** and click **Upload artwork**.
+2. Check the line at the top, for example **"3 photos found"**, and the numbered blue boxes. Guests take the photos in that order.
+3. If something is off:
+   - drag a box to move it, or drag its corner to resize it
+   - use the arrows to change the order
+   - use **Remove** or **Add a photo slot** to change the number of photos
+4. Give it a name, keep **Show in the booth** ticked and click **Save template**.
+5. Click **Test print** next to it to see it on paper with sample faces.
+
+![Editing a template](images/editor.jpg)
+
+### Look after your templates
+
+- Untick **Show in the booth** to hide a template without losing it.
+- The arrows set the order guests see.
+- **Delete** cannot be undone. Photos already taken with it are kept.
+- **Add sample templates** adds three ready-made designs with 1, 2 and 3 photos.
+
+## Backgrounds
+
+The **home page** and the **template selection page** each have their own background.
+
+1. Open **Backgrounds** and click **Choose a picture** for the page you want.
+2. Look at both previews. The picture fills the screen, so its edges are cut off differently when the tablet stands upright.
+3. Click **Save background**.
+
+Click **Use the built-in background** to go back to the original. A page without its own picture always shows the built-in one. Keep logos and faces near the middle, but not in the very centre, where the text panel sits. A picture about 2560 × 1600 pixels looks sharp.
+
+![Changing a background](images/backgrounds.jpg)
+
+## Photos
+
+**Photos** shows every strip, newest first.
+
+- **Guest page** opens the page the guest sees. Use it when someone lost their QR code.
+- **Reprint** prints the strip again. It works for the last 50 sessions on that tablet.
+- **Delete** removes the photos everywhere and closes the guest's link. Use it when a guest asks. It cannot be undone.
+
+Photos are deleted automatically after 30 days. You can change that under Settings, for photos taken from then on.
+
+## Settings
+
+| Setting | What it does |
+| --- | --- |
+| Event name | Shown on the home page |
+| Countdown | Seconds before each photo |
+| Start over after | How long the booth waits when nobody touches it |
+| Show the QR code for | How long guests have to scan it |
+| Mirror the photos | Saves photos as in a mirror. Writing then reads backwards |
+| Copies of each strip | How many are printed each time |
+| Darkness | Higher if faces look washed out, lower if they look muddy |
+| Contrast | Higher if the strip looks flat and grey |
+| Print the QR code | Also puts the code at the bottom of the strip |
+| Keep photos for | Days until photos are deleted |
+| Staff PIN | Opens the staff panel on the tablet. **Change it before your first event** |
+
+After changing darkness or contrast, wait 15 seconds and send a **Test print** from **Booths**.
+
+## Event day
+
+**Before guests arrive**
+
+1. Plug in the tablet and the printer, and load a new paper roll.
+2. In **Booths**, check that the booth says **Online**, the printer shows no problem and nothing is in red.
+3. Click **Test print** and **Test camera**.
+4. Take one full session yourself and scan the QR code.
+
+**During the event**
+
+Look at **Booths** now and then. Anything that needs attention is in red.
+
+**The staff panel on the tablet** works even without internet. On the home page, hold the **top left corner** for 3 seconds and enter the PIN. From there you can test the printer and camera, reprint the last strip and restart the app.
+
+## When something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| "The strip did not print" | Check paper, lid, power and cable, then tap **Try printing again**. The photos are safe either way |
+| The strip comes out blank | The paper is in upside down. Turn the roll over |
+| Paper ran out | Load a roll. Then use **Reprint last strip** in the staff panel, or **Reprint** in Photos |
+| "The camera is not working" | Tap **Try again**. If that fails, restart the app from the staff panel |
+| The guest's page says the photos are on their way | The tablet is offline. The link works by itself once the internet is back. The guest should keep it |
+| The booth says **Offline** | Check the tablet's Wi-Fi. Guests can keep taking and printing photos meanwhile |
+| A new template does not appear | Check that **Show in the booth** is ticked and that the booth is online |
+| "No templates yet" on the tablet | Switch on at least one template |
+| You forgot the PIN | It is shown in the admin site under Settings |
+
+**Never uninstall the app or clear its data while photos are waiting to upload.** That deletes them. The number is shown in **Booths** as "Uploads waiting".
+
+If this does not solve it, contact support. Send them the booth's name, the time it happened, and a photo of the screen or the strip.

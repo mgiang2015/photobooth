@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DEMO, downloadUrl } from '../shared/config';
-import { bitmapCanvas, compose, renderPrint, samplePhoto } from '../shared/imaging';
+import { bitmapCanvas, canvas, compose, renderPrint, samplePhoto } from '../shared/imaging';
 import type { Template } from '../shared/types';
 import './booth.css';
 import { Capture } from './Capture';
@@ -152,7 +152,14 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
   }, [template, photos]);
 
   const proof = useMemo(
-    () => strip && bitmapCanvas(renderPrint(strip, config.profile.widthDots, settings)).toDataURL(),
+    () => {
+      if (!strip) return null;
+      // Averaging the dots two by two looks like the paper does from arm's length. Unscaled dots flicker on screen.
+      const dots = bitmapCanvas(renderPrint(strip, config.profile.widthDots, settings));
+      const { el, ctx } = canvas(dots.width / 2, dots.height / 2);
+      ctx.drawImage(dots, 0, 0, el.width, el.height);
+      return el.toDataURL();
+    },
     [strip, config, settings],
   );
 

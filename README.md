@@ -14,3 +14,13 @@ npm run dev:demo
 ```
 
 Open http://localhost:5173. Photos stay in the browser and printing is simulated.
+
+## Guides
+
+- [Admin guide](docs/ADMIN_GUIDE.md): templates, backgrounds, event day
+- [Support engineer guide](docs/SUPPORT_GUIDE.md): how it works, log codes, debugging steps
+- [Setup guide](docs/SETUP.md): server, website, Android app, printer, kiosk lock
+
+## Status
+
+The booth, admin site, server and permissions are covered by automated tests with a simulated camera and printer. The Android app compiles, but printing, camera and kiosk lock still need a test on a real tablet and printer.
