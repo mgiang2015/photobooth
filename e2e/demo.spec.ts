@@ -50,13 +50,13 @@ for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receip
     const url = (await page.locator('.qr').getAttribute('data-url'))!;
 
     const paper = await printed(page, 0);
-    expect(paper.width).toBe(576);
-    expect(jsQR(paper.rgba, paper.width, paper.height)?.data).toBe(url);
+    expect([paper.width, paper.height]).toEqual([952, 2835]); // 945 dots, rounded up to whole bytes
 
     const phone = await context.newPage();
     await phone.goto(url);
     await expect(phone.getByText('Here are your photos')).toBeVisible({ timeout: 15_000 });
     await expect(phone.locator('figure img')).toHaveCount(photos + 1);
+    expect(await phone.locator('figure img').first().evaluate((i: HTMLImageElement) => i.decode().then(() => [i.naturalWidth, i.naturalHeight]))).toEqual([945, 2835]);
     const download = phone.waitForEvent('download');
     await phone.getByRole('button', { name: 'Save your strip' }).click();
     expect((await download).suggestedFilename()).toBe('photobooth-strip.jpg');
@@ -65,6 +65,20 @@ for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receip
     await expect(page.getByRole('button', { name: 'Tap to start' })).toBeVisible();
   });
 }
+
+test('the QR code can also be printed, and scans', async ({ page }) => {
+  await page.goto('/admin/settings');
+  await page.getByLabel(/Also print the QR code/).check();
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  await page.goto('/booth');
+  await page.getByRole('button', { name: 'Tap to start' }).click();
+  await page.getByRole('button', { name: /Big smile/ }).click();
+  await page.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
+  const paper = await printed(page, 0);
+  expect(paper.height).toBeGreaterThan(2835);
+  expect(jsQR(paper.rgba, paper.width, paper.height)?.data).toBe(await page.locator('.qr').getAttribute('data-url'));
+});
 
 test('a printer fault keeps the photos safe and can be retried', async ({ page }) => {
   await page.goto('/booth');
@@ -83,15 +97,17 @@ test('a printer fault keeps the photos safe and can be retried', async ({ page }
 test('admin sets the photo count through the artwork', async ({ page }) => {
   await page.goto('/admin/templates');
   await expect(page.getByText('No templates yet')).toBeVisible();
-  const png = await page.evaluate(() => {
+  const artwork = (height: number) => page.evaluate((h) => {
     const c = document.createElement('canvas');
-    c.width = 600; c.height = 1000;
+    c.width = 945; c.height = h;
     const x = c.getContext('2d')!;
-    x.fillStyle = '#224'; x.fillRect(0, 0, 600, 1000);
-    x.clearRect(50, 50, 500, 380); x.clearRect(50, 480, 500, 380);
+    x.fillStyle = '#224'; x.fillRect(0, 0, 945, h);
+    x.clearRect(50, 50, 845, 800); x.clearRect(50, 1000, 845, 800);
     return c.toDataURL('image/png').split(',')[1];
-  });
-  await page.locator('input[type=file]').setInputFiles({ name: 'Party.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  }, height);
+  await page.locator('input[type=file]').setInputFiles({ name: 'Short.png', mimeType: 'image/png', buffer: Buffer.from(await artwork(2000), 'base64') });
+  await expect(page.getByRole('alert')).toContainText('945 × 2000 pixels. Templates must be 945 × 2835');
+  await page.locator('input[type=file]').setInputFiles({ name: 'Party.png', mimeType: 'image/png', buffer: Buffer.from(await artwork(2835), 'base64') });
   await expect(page.getByText('2 photos found')).toBeVisible();
   await page.getByRole('button', { name: 'Add a photo slot' }).click();
   await expect(page.getByText('3 photos found')).toBeVisible();

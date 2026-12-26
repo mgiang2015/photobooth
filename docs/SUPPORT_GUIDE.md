@@ -40,6 +40,7 @@ Work through these in order. Most problems show up by step 3.
 | `SYNC_FAILED` | The server could not be reached. Logged once per outage | See "Booth offline" |
 | `UPLOAD_FAILED` | One session could not upload. It is retried every 15 seconds | See "Photos do not arrive" |
 | `TEMPLATE_DOWNLOAD` | Artwork could not be fetched, so that template is hidden on the tablet | Upload the template again |
+| `TEMPLATE_SIZE` | A template is not 945 × 2835 pixels, so the tablet hides it | Upload the artwork again at the right size |
 | `BACKGROUND_DOWNLOAD` | A background could not be fetched. The built-in one shows | Upload the background again |
 | `PRINT_FAILED` | A print failed. The message says why | See "Printing" |
 | `CAMERA_FAILED` | The camera did not open, or stopped | See "Camera" |
@@ -86,8 +87,8 @@ First press **Test print** in the staff panel.
 | --- | --- | --- |
 | Blank paper | The roll is upside down (only one side reacts to heat), or it is not thermal paper | Scratch the paper with a fingernail: the side that turns dark must face the print head |
 | Pages of random letters | The printer does not understand the picture command | Staff panel > Printer > **Picture command**: try the other one. If both fail, the printer does not support ESC/POS graphics and cannot be used |
-| The right side is cut off, or the picture is broken into stripes | Paper width set too wide | Choose a smaller width: 576, 512, 420, then 384 dots |
-| A wide empty margin on the right | Paper width set too narrow | Choose a larger width |
+| The right side is cut off, or the picture is broken into stripes | Print width set too wide for this printer | Choose a smaller width: 640, 576, 512, 420, then 384 dots. The picture is scaled down to fit |
+| A wide empty margin on the right | Print width set too narrow | Choose a larger width. 945 is right for 80 mm at 300 dpi |
 | Faces too dark or washed out | Tone | Admin site > Settings: Darkness in steps of 10, then Contrast |
 | White lines along the paper | Dirty or worn print head | Clean it with isopropyl alcohol when cool |
 | Pale, and slower and slower | Weak power supply or an overheated head | Use the original power supply, let it cool, lower Darkness |
@@ -104,6 +105,8 @@ printf 'hello\n\n\n\n\n' | nc -w 3 192.168.1.50 9100
 If "hello" prints, the printer is fine: check that the tablet is on the same network and that the network does not keep devices apart (guest Wi-Fi often does). If the address changed, reserve it in the router and update it in the staff panel.
 
 **Tell the app and the printer apart.** Run the printer's self-test (usually: hold the feed button while switching it on). If that looks bad, the problem is the printer. If it looks good, the problem is the connection or the settings.
+
+**Sizes.** Templates, prints and finished strips are all 945 × 2835 pixels: 80 × 240 mm at 300 dpi. With the print width at 945, each pixel is one printer dot. At 203 dpi the same number of dots would be 118 mm wide, so such a printer needs a smaller print width, and the app scales the picture. The sizes are set in one place, `src/shared/slots.ts`.
 
 ### Camera
 

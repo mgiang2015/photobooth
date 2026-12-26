@@ -27,6 +27,7 @@ export interface Settings {
   darkness: number;
   /** -50 to 50. */
   contrast: number;
+  /** Adds the code below the picture, which makes the print longer than the template. */
   printQr: boolean;
   mirrorPhotos: boolean;
   pin: string;
@@ -44,7 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   retentionDays: 30,
   darkness: 0,
   contrast: 10,
-  printQr: true,
+  printQr: false,
   mirrorPhotos: false,
   pin: DEFAULT_PIN,
   backgrounds: { home: null, templates: null },

@@ -141,12 +141,14 @@ function PrinterSetup({ config }: { config: LocalConfig }) {
               onBlur={() => save({ connection: { ...c, address: address.trim(), name: address.trim() } })} />
           </label>
         )}
-        <label>Paper
+        <label>Print width
           <select value={p.widthDots} onChange={(e) => profile({ widthDots: Number(e.target.value) })}>
-            <option value={576}>80 mm (576 dots)</option>
-            <option value={512}>80 mm, narrow head (512 dots)</option>
-            <option value={420}>58 mm, wide head (420 dots)</option>
-            <option value={384}>58 mm (384 dots)</option>
+            <option value={945}>945 dots (80 mm, 300 dpi)</option>
+            <option value={640}>640 dots (80 mm, 203 dpi)</option>
+            <option value={576}>576 dots (72 mm, 203 dpi)</option>
+            <option value={512}>512 dots (64 mm, 203 dpi)</option>
+            <option value={420}>420 dots (58 mm paper)</option>
+            <option value={384}>384 dots (58 mm paper)</option>
           </select>
         </label>
         <label>Picture command

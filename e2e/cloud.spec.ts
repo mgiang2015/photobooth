@@ -128,7 +128,7 @@ test('admin, booth and guest work together, also through an outage', async ({ br
   await booth.unroute(`${URL_}/**`, block);
   await expect(guest.getByText('Here are your photos')).toBeVisible({ timeout: 40_000 });
   await expect(guest.locator('figure img')).toHaveCount(3);
-  expect(await guest.locator('figure img').first().evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(1152);
+  expect(await guest.locator('figure img').first().evaluate((i: HTMLImageElement) => i.decode().then(() => i.naturalWidth))).toBe(945);
 
   await admin.getByRole('link', { name: 'Photos' }).click();
   await expect(admin.locator('article', { hasText: 'Double take' })).toContainText('Printed');

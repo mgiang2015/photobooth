@@ -1,8 +1,11 @@
 import type { Slot } from './types';
 
 export const MAX_SLOTS = 6;
-/** Artwork is drawn at twice the 80 mm print width, so the colour download is sharp. */
-export const ARTWORK_WIDTH = 1152;
+/** Every template, print and finished strip has this size: 80 x 240 mm at 300 dpi. */
+export const STRIP_WIDTH = 945;
+export const STRIP_HEIGHT = 2835;
+
+export const hasStripSize = (t: { width: number; height: number }) => t.width === STRIP_WIDTH && t.height === STRIP_HEIGHT;
 
 const MIN_AREA = 0.01; // of the whole artwork: smaller holes are decoration
 const MIN_FILL = 0.4; // of the hole's own box: lower means a frame or margin, not a window

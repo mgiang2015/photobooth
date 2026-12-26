@@ -100,7 +100,7 @@ To build it yourself instead, install Android Studio, create `.env.local` from `
    - **USB**: plug it in, with a USB-C adapter or a powered hub. When Android asks to open Photobooth, tick **Always** and tap OK. Do this before part 6, because the locked screen can hide the question.
    - **Bluetooth**: pair it in Android Settings first. The code is usually 0000 or 1234.
    - **Network**: print the printer's self-test page to find its IP address (usually: hold the feed button while switching it on). Reserve that address in the router.
-2. In the staff panel, under **Printer**, choose the connection, search for the printer or type its address, and choose the paper width.
+2. In the staff panel, under **Printer**, choose the connection, search for the printer or type its address, and choose the **print width**. It starts at 945 dots, which is 80 mm at 300 dpi. Check the printer's resolution: at 203 dpi, choose 576 or 640.
 3. Tap **Test print**. Check that the border is complete on all four sides, the grey steps are visible and the face is clear. If not, see "Printing" in the [support guide](SUPPORT_GUIDE.md).
 4. Tune **Darkness** and **Contrast** in the admin site under Settings, and test again.
 

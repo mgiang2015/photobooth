@@ -51,7 +51,7 @@ export function SettingsPage() {
         {num('copies', 'Copies of each strip', 'Printed one after the other.', 1, 4)}
         {slide('darkness', 'Darkness', 'Raise it if faces look washed out, lower it if they look muddy.')}
         {slide('contrast', 'Contrast', 'Raise it if the strip looks flat and grey.')}
-        {flag('printQr', 'Print the QR code at the bottom of the strip')}
+        {flag('printQr', 'Also print the QR code below the picture (makes the strip about 5 cm longer)')}
       </div></div>
       <div className="card"><h2 style={{ marginBottom: 16 }}>Privacy and access</h2><div className="form">
         {num('retentionDays', 'Keep photos for (days)', 'Then they are deleted. Applies to new photos.', 1, 365)}

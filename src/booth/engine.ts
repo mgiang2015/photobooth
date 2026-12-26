@@ -2,6 +2,7 @@ import { getBackend, type Backend, type Role } from '../shared/backend';
 import { APP_VERSION, DEMO, downloadUrl } from '../shared/config';
 import { compose, renderPrint, samplePhoto, testStrip, toBlob } from '../shared/imaging';
 import { dither, type Bitmap } from '../shared/escpos';
+import { hasStripSize, STRIP_HEIGHT, STRIP_WIDTH } from '../shared/slots';
 import { DEFAULT_SETTINGS, mergeSettings, type BoothStatus, type Command, type Level, type PageKey, type PrintStatus, type Session, type Settings, type Template } from '../shared/types';
 import { cameraProblem, testCamera } from './camera';
 import { isNative, NativeKiosk } from './native';
@@ -60,7 +61,7 @@ export class Engine {
       store.settings.get(), store.templates.get(), store.config.get(), store.boothName.get(),
     ]);
     this.set({
-      settings: mergeSettings(settings), templates: templates ?? [], boothName: boothName ?? 'Booth',
+      settings: mergeSettings(settings), templates: (templates ?? []).filter(hasStripSize), boothName: boothName ?? 'Booth',
       config: config ?? (isNative ? DEFAULT_CONFIG : { ...DEFAULT_CONFIG, connection: { type: 'simulated', address: '', name: 'Simulated printer' } }),
       pendingUploads: (await store.sessions()).filter((s) => !s.uploaded).length,
     });
@@ -78,7 +79,10 @@ export class Engine {
 
   private async seedDemo() {
     const cloud = await getBackend('admin');
-    if ((await cloud.listTemplates()).length || (await store.templates.get())) return;
+    const existing = await cloud.listTemplates();
+    const old = existing.filter((t) => !hasStripSize(t)); // samples from an earlier demo version
+    for (const t of old) await cloud.deleteTemplate(t);
+    if (existing.length > old.length || (!old.length && (await store.templates.get()))) return;
     await (await import('../shared/samples')).addSamples(cloud, 0);
     await this.sync();
   }
@@ -136,6 +140,10 @@ export class Engine {
       const paths = new Set(r.templates.map((t) => t.artworkPath));
       const usable: Template[] = [];
       for (const t of r.templates) {
+        if (!hasStripSize(t)) {
+          await this.logOnce('warn', 'TEMPLATE_SIZE', `"${t.name}" is hidden: it is ${t.width} x ${t.height} pixels, not ${STRIP_WIDTH} x ${STRIP_HEIGHT}.`);
+          continue;
+        }
         try { await this.asset(t.artworkPath); usable.push(t); } catch (e) {
           await this.logOnce('warn', 'TEMPLATE_DOWNLOAD', `Could not download the artwork for "${t.name}": ${text(e)}`);
         }

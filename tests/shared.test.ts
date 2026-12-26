@@ -97,9 +97,9 @@ function parse(bytes: Uint8Array) {
 }
 
 describe('encodePrint', () => {
-  const bmp = { width: 576, height: 300, data: Uint8Array.from({ length: 72 * 300 }, (_, i) => (i * 31) & 255) };
+  const bmp = { width: 945, height: 300, data: Uint8Array.from({ length: 119 * 300 }, (_, i) => (i * 31) & 255) };
   it.each(['raster', 'graphics'] as const)('%s: a printer reads back the same picture', (imageCommand) => {
-    const p: PrinterProfile = { widthDots: 576, imageCommand, cut: true, feedLines: 4 };
+    const p: PrinterProfile = { widthDots: 945, imageCommand, cut: true, feedLines: 4 };
     const { rows, cuts } = parse(encodePrint(bmp, p, 2));
     expect(cuts).toBe(2);
     expect(rows).toHaveLength(600);

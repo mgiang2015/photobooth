@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointer } from 'react';
 import { compose, openSlots, readArtwork, samplePhoto, toBlob, type Picture } from '../shared/imaging';
 import { addSamples } from '../shared/samples';
-import { MAX_SLOTS } from '../shared/slots';
+import { hasStripSize, MAX_SLOTS, STRIP_HEIGHT, STRIP_WIDTH } from '../shared/slots';
 import type { Slot, Template } from '../shared/types';
 import { isOnline } from './Booths';
 import { Confirm, FileButton, useAction, useCloud, useLoad } from './ui';
@@ -25,11 +25,11 @@ export function Templates() {
     const notes: string[] = [];
     if (!r.slots.length) notes.push('No transparent window was found. Export the artwork as PNG with see-through areas, or add photo slots by hand.');
     if (r.slots.length > MAX_SLOTS) notes.push(`More than ${MAX_SLOTS} windows were found. Only the first ${MAX_SLOTS} are kept.`);
-    if (r.sourceWidth < 800) notes.push(`The artwork is only ${r.sourceWidth} pixels wide, so it may look soft. 1152 pixels is ideal.`);
+    if (r.sourceWidth !== STRIP_WIDTH || r.sourceHeight !== STRIP_HEIGHT) notes.push(`The artwork was ${r.sourceWidth} × ${r.sourceHeight} pixels and has been resized to ${STRIP_WIDTH} × ${STRIP_HEIGHT}.${r.sourceWidth < STRIP_WIDTH ? ' It may look soft.' : ''}`);
     setDraft({
       artwork: r.artwork, isNew: true, notes,
       template: {
-        id: crypto.randomUUID(), name: file.name.replace(/\.\w+$/, '').slice(0, 40), width: r.width, height: r.height,
+        id: crypto.randomUUID(), name: file.name.replace(/\.\w+$/, '').slice(0, 40), width: STRIP_WIDTH, height: STRIP_HEIGHT,
         slots: r.slots.slice(0, MAX_SLOTS), artworkPath: '', enabled: true, sort: Math.max(-1, ...list.map((t) => t.sort)) + 1, updatedAt: '',
       },
     });
@@ -48,7 +48,7 @@ export function Templates() {
   return (
     <>
       <h1>Templates</h1>
-      <p className="lead">Each transparent window in the artwork becomes one photo, so artwork with 3 windows takes 3 photos. Use a PNG 1152 pixels wide, any height.</p>
+      <p className="lead">Each transparent window in the artwork becomes one photo, so artwork with 3 windows takes 3 photos. Use a PNG of exactly {STRIP_WIDTH} × {STRIP_HEIGHT} pixels.</p>
       {error && <p className="msg bad" role="alert">{error}</p>}
       {note}
       <div className="acts" style={{ marginBottom: 20 }}>
@@ -69,6 +69,7 @@ export function Templates() {
           <div>
             <h2>{t.name}</h2>
             <div className="hint">{photos(t.slots.length)}</div>
+            {!hasStripSize(t) && <div className="state off">Old size, {t.width} × {t.height}. The booth hides it. Upload the artwork again at {STRIP_WIDTH} × {STRIP_HEIGHT}.</div>}
             <label className="c" style={{ marginTop: 8 }}>
               <input type="checkbox" checked={t.enabled} disabled={busy} onChange={() => act(async () => { await cloud.saveTemplate({ ...t, enabled: !t.enabled }); await reload(); })} />
               Show in the booth

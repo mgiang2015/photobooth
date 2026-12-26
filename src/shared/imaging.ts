@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { bitmapToRgba, dither, type Bitmap, type Tone } from './escpos';
-import { ARTWORK_WIDTH, coverCrop, detectSlots } from './slots';
+import { coverCrop, detectSlots, STRIP_HEIGHT, STRIP_WIDTH } from './slots';
 import type { Slot, Template } from './types';
 
 export type Picture = HTMLCanvasElement | ImageBitmap;
@@ -83,23 +83,20 @@ export function bitmapCanvas(b: Bitmap) {
   return el;
 }
 
-/** Reads uploaded artwork, resizes it to the standard width and finds its photo windows. */
+/** Reads uploaded artwork, checks its size and finds its photo windows. */
 export async function readArtwork(file: Blob) {
   const src = await createImageBitmap(file);
-  const height = Math.round((src.height * ARTWORK_WIDTH) / src.width);
-  if (height > ARTWORK_WIDTH * 6) throw new Error('This artwork is too tall. Keep it under 6 times its width.');
-  const { el, ctx } = canvas(ARTWORK_WIDTH, height);
-  ctx.drawImage(src, 0, 0, ARTWORK_WIDTH, height);
-  const SHRINK = 3;
-  const small = canvas(ARTWORK_WIDTH / SHRINK, Math.round(height / SHRINK));
+  // Another resolution of the same shape can be scaled. Another shape would be stretched or cut.
+  if (Math.abs(src.height / src.width / (STRIP_HEIGHT / STRIP_WIDTH) - 1) > 0.005)
+    throw new Error(`This artwork is ${src.width} × ${src.height} pixels. Templates must be ${STRIP_WIDTH} × ${STRIP_HEIGHT} pixels.`);
+  const { el, ctx } = canvas(STRIP_WIDTH, STRIP_HEIGHT);
+  ctx.drawImage(src, 0, 0, STRIP_WIDTH, STRIP_HEIGHT);
+  const SHRINK = 3; // divides both sides exactly
+  const small = canvas(STRIP_WIDTH / SHRINK, STRIP_HEIGHT / SHRINK);
   small.ctx.drawImage(el, 0, 0, small.el.width, small.el.height);
   const px = small.ctx.getImageData(0, 0, small.el.width, small.el.height);
-  const slots = detectSlots(px.data, small.el.width, small.el.height, SHRINK).map((s): Slot => ({
-    ...s,
-    w: Math.min(s.w, ARTWORK_WIDTH - s.x),
-    h: Math.min(s.h, height - s.y),
-  }));
-  return { artwork: el, width: ARTWORK_WIDTH, height, slots, sourceWidth: src.width };
+  const slots = detectSlots(px.data, small.el.width, small.el.height, SHRINK);
+  return { artwork: el, slots, sourceWidth: src.width, sourceHeight: src.height };
 }
 
 /** Stand-in portraits for previews and test prints: a full tonal range, no real person. */

@@ -24,7 +24,7 @@ A template is the artwork around the photos. **The artwork decides how many phot
 
 Use any design tool that can export a PNG with transparency, such as Canva (paid plan), Photoshop or Figma.
 
-- Make it **1152 pixels wide**. Any height works, because the paper is a roll. For 3 photos, about 2700 is a good height.
+- Make it exactly **945 × 2835 pixels**, whether it holds 1, 2 or 3 photos. That is 80 × 240 mm on paper. Artwork of the same shape is resized. Any other shape is refused, because it would be stretched or cut off.
 - Leave a **fully transparent window** for each photo: 1, 2 or 3 of them.
 - Use strong black shapes and large text. The strip prints in black and white, so pale colours turn into dots or vanish. The download keeps your colours.
 - Export as **PNG with a transparent background**. A JPG has no transparency.
@@ -39,6 +39,8 @@ Use any design tool that can export a PNG with transparency, such as Canva (paid
    - use **Remove** or **Add a photo slot** to change the number of photos
 4. Give it a name, keep **Show in the booth** ticked and click **Save template**.
 5. Click **Test print** next to it to see it on paper with sample faces.
+
+The finished strip that guests download has the same size, 945 × 2835 pixels, in colour. The single photos keep the camera's own size.
 
 ![Editing a template](images/editor.jpg)
 
@@ -83,7 +85,7 @@ Photos are deleted automatically after 30 days. You can change that under Settin
 | Copies of each strip | How many are printed each time |
 | Darkness | Higher if faces look washed out, lower if they look muddy |
 | Contrast | Higher if the strip looks flat and grey |
-| Print the QR code | Also puts the code at the bottom of the strip |
+| Also print the QR code | Adds the code below the picture. The strip then gets about 5 cm longer than 240 mm, so leave it off for pre-cut paper |
 | Keep photos for | Days until photos are deleted |
 | Staff PIN | Opens the staff panel on the tablet. **Change it before your first event** |
 

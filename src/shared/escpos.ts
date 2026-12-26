@@ -1,7 +1,7 @@
 /** Turns pictures into bytes that a receipt printer understands (ESC/POS). */
 
 export interface PrinterProfile {
-  /** Printable dots across the paper: 576 for most 80 mm printers, 384 for most 58 mm ones. */
+  /** Printable dots across the paper: 945 for 80 mm at 300 dpi, 576 for most 203 dpi printers. */
   widthDots: number;
   /** 'raster' is GS v 0, understood by nearly every printer. 'graphics' is GS ( L, for newer Epson models. */
   imageCommand: 'raster' | 'graphics';

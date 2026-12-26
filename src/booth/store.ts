@@ -1,5 +1,6 @@
 import { openDB, type DBSchema } from 'idb';
 import type { PrinterProfile } from '../shared/escpos';
+import { STRIP_WIDTH } from '../shared/slots';
 import type { BoothEvent, Session, Settings, Template } from '../shared/types';
 import type { Connection } from './native';
 
@@ -10,7 +11,7 @@ export interface LocalConfig { connection: Connection; profile: PrinterProfile }
 
 export const DEFAULT_CONFIG: LocalConfig = {
   connection: { type: 'none', address: '', name: '' },
-  profile: { widthDots: 576, imageCommand: 'raster', cut: true, feedLines: 4 },
+  profile: { widthDots: STRIP_WIDTH, imageCommand: 'raster', cut: true, feedLines: 4 },
 };
 
 export type LocalEvent = Omit<BoothEvent, 'boothId'>;
