@@ -1,0 +1,60 @@
+name: Build and test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Settings > Secrets and variables > Actions > Variables. Without them the app is built in demo mode.
+      VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+      VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - run: npm run android:sync
+      - name: Build the APK
+        working-directory: android
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/photobooth.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/photobooth.jks"
+            ./gradlew assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk ../photobooth.apk
+          else
+            echo "::notice::No signing key is set, so this APK cannot update an earlier one in place. See docs/SETUP.md."
+            ./gradlew assembleDebug
+            cp app/build/outputs/apk/debug/app-debug.apk ../photobooth.apk
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: photobooth-apk
+          path: photobooth.apk

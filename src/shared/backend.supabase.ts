@@ -180,6 +180,8 @@ export function supabaseBackend(area: string): Backend {
     async download(token) {
       const { data, error } = await db.functions.invoke('download', { body: { token } });
       if (error) return { status: error.context?.status === 400 ? 'invalid' : 'error' };
+      // Functions may see the server under an internal name, so links are put back on the public address.
+      if (data.status === 'ready') data.images = data.images.map((u: string) => u.replace(/^https?:\/\/[^/]+/, SUPABASE_URL));
       return data;
     },
   };

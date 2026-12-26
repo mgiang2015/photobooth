@@ -1,0 +1,171 @@
+import { expect, test, type Page } from '@playwright/test';
+import jsQR from 'jsqr';
+
+/** Rebuilds the printed picture from the bytes sent to the simulated printer. */
+async function printed(page: Page, index: number) {
+  await expect.poll(() => page.evaluate(() => window.__printed?.length ?? 0), { timeout: 20_000 }).toBeGreaterThan(index);
+  const bytes = await page.evaluate((i) => Array.from(window.__printed![i]), index);
+  const rows: number[][] = [];
+  for (let i = 0; i < bytes.length;) {
+    if (bytes[i] === 0x1d && bytes[i + 1] === 0x76) {
+      const w = bytes[i + 4] + bytes[i + 5] * 256, h = bytes[i + 6] + bytes[i + 7] * 256;
+      i += 8;
+      for (let r = 0; r < h; r++, i += w) rows.push(bytes.slice(i, i + w));
+    } else if (bytes[i] === 0x1d) i += 4;
+    else i += bytes[i + 1] === 0x40 ? 2 : 3;
+  }
+  const width = rows[0].length * 8, height = rows.length;
+  const rgba = new Uint8ClampedArray(width * height * 4).fill(255);
+  rows.forEach((row, y) => row.forEach((b, x) => {
+    for (let k = 0; k < 8; k++) if (b & (0x80 >> k)) rgba.fill(0, (y * width + x * 8 + k) * 4, (y * width + x * 8 + k) * 4 + 3);
+  }));
+  return { width, height, rgba };
+}
+
+const openStaffPanel = async (page: Page, pin = '2468') => {
+  const corner = page.getByRole('button', { name: /Staff/ });
+  await corner.hover();
+  await page.mouse.down();
+  await expect(page.getByText('Staff PIN')).toBeVisible({ timeout: 6000 });
+  await page.mouse.up();
+  for (const d of pin) await page.getByRole('button', { name: d, exact: true }).click();
+};
+
+for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receipt', 3]] as const) {
+  test(`guest takes ${photos} photo(s), prints and downloads`, async ({ page, context }) => {
+    await page.goto('/booth');
+    await page.getByRole('button', { name: 'Tap to start' }).click();
+    await page.getByRole('button', { name: new RegExp(name) }).click();
+    await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 40_000 });
+
+    if (photos === 3) {
+      const before = await page.getByAltText(/as it will print/).getAttribute('src');
+      await page.getByRole('button', { name: 'Retake photo 2' }).click();
+      await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 20_000 });
+      expect(await page.getByAltText(/as it will print/).getAttribute('src')).not.toBe(before);
+    }
+
+    await page.getByRole('button', { name: 'Print it' }).click();
+    await expect(page.getByText('on its way out')).toBeVisible();
+    const url = (await page.locator('.qr').getAttribute('data-url'))!;
+
+    const paper = await printed(page, 0);
+    expect(paper.width).toBe(576);
+    expect(jsQR(paper.rgba, paper.width, paper.height)?.data).toBe(url);
+
+    const phone = await context.newPage();
+    await phone.goto(url);
+    await expect(phone.getByText('Here are your photos')).toBeVisible({ timeout: 15_000 });
+    await expect(phone.locator('figure img')).toHaveCount(photos + 1);
+    const download = phone.waitForEvent('download');
+    await phone.getByRole('button', { name: 'Save your strip' }).click();
+    expect((await download).suggestedFilename()).toBe('photobooth-strip.jpg');
+
+    await page.getByRole('button', { name: /^Done/ }).click();
+    await expect(page.getByRole('button', { name: 'Tap to start' })).toBeVisible();
+  });
+}
+
+test('a printer fault keeps the photos safe and can be retried', async ({ page }) => {
+  await page.goto('/booth');
+  await page.getByRole('button', { name: 'Tap to start' }).click();
+  await page.getByRole('button', { name: /Big smile/ }).click();
+  await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => { window.__printerFault = 'The printer is out of paper.'; });
+  await page.getByRole('button', { name: 'Print it' }).click();
+  await expect(page.getByText('The strip did not print')).toBeVisible();
+  await expect(page.locator('.qr svg')).toBeVisible();
+  await page.evaluate(() => { window.__printerFault = undefined; });
+  await page.getByRole('button', { name: 'Try printing again' }).click();
+  await expect(page.getByText('on its way out')).toBeVisible();
+});
+
+test('admin sets the photo count through the artwork', async ({ page }) => {
+  await page.goto('/admin/templates');
+  await expect(page.getByText('No templates yet')).toBeVisible();
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 600; c.height = 1000;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#224'; x.fillRect(0, 0, 600, 1000);
+    x.clearRect(50, 50, 500, 380); x.clearRect(50, 480, 500, 380);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  await page.locator('input[type=file]').setInputFiles({ name: 'Party.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await expect(page.getByText('2 photos found')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a photo slot' }).click();
+  await expect(page.getByText('3 photos found')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove photo 3' }).click();
+  await page.getByRole('button', { name: 'Save template' }).click();
+  await expect(page.getByRole('heading', { name: 'Party' })).toBeVisible();
+  await expect(page.getByText('2 photos', { exact: true })).toBeVisible();
+});
+
+test('each page background can be changed and reset', async ({ page, context }) => {
+  const booth = await context.newPage();
+  await booth.goto('/booth');
+  await expect(booth.locator('.bg.home')).toBeVisible();
+  await page.goto('/admin/backgrounds');
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 1280; c.height = 800;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#0a0'; x.fillRect(0, 0, 1280, 800);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  const home = page.getByRole('region', { name: 'Home page' });
+  await home.locator('input[type=file]').setInputFiles({ name: 'bg.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await home.getByRole('button', { name: 'Save background' }).click();
+  await expect(home.getByText('Background saved')).toBeVisible();
+  await booth.bringToFront();
+  await expect(booth.locator('.bg.custom[data-page=home]')).toBeVisible({ timeout: 20_000 });
+  await booth.getByRole('button', { name: 'Tap to start' }).click();
+  await expect(booth.locator('.bg.templates')).toBeVisible(); // the other page keeps its default
+  await booth.getByRole('button', { name: 'Back' }).click();
+  await page.bringToFront();
+  await home.getByRole('button', { name: 'Use the built-in background' }).click();
+  await booth.bringToFront();
+  await expect(booth.locator('.bg.home')).toBeVisible({ timeout: 20_000 });
+});
+
+test('staff panel needs the PIN and runs the tests', async ({ page }) => {
+  await page.goto('/booth');
+  await openStaffPanel(page, '1111');
+  await expect(page.getByText('Wrong PIN')).toBeVisible();
+  for (const d of '2468') await page.getByRole('button', { name: d, exact: true }).click();
+  await page.getByRole('button', { name: 'Test print' }).click();
+  await expect(page.getByText('Test strip sent')).toBeVisible();
+  await page.getByRole('button', { name: 'Test camera' }).click();
+  await expect(page.locator('.note', { hasText: 'Camera works' })).toBeVisible();
+});
+
+test('admin runs a remote test, reprints and deletes', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const booth = await context.newPage();
+  await booth.goto('/booth');
+  await booth.getByRole('button', { name: 'Tap to start' }).click();
+  await booth.getByRole('button', { name: /Big smile/ }).click();
+  await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
+  const url = (await booth.locator('.qr').getAttribute('data-url'))!;
+  await booth.getByRole('button', { name: /^Done/ }).click({ timeout: 10_000 });
+
+  await page.goto('/admin/photos');
+  await expect(page.locator('article')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reprint' }).click();
+  await booth.bringToFront();
+  await printed(booth, 1);
+
+  await page.bringToFront();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(page.locator('article')).toHaveCount(0);
+  await page.goto(url);
+  await expect(page.getByText('These photos are gone')).toBeVisible();
+
+  await page.goto('/admin/booths');
+  await page.getByRole('button', { name: 'Test print' }).click();
+  await booth.bringToFront();
+  await printed(booth, 2);
+  await page.bringToFront();
+  await expect(page.getByText(/Done: Test strip sent/)).toBeVisible({ timeout: 15_000 });
+});

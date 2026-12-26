@@ -12,7 +12,8 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "android:sync": "npm run build && cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug"
+    "android:apk": "npm run android:sync && cd android && ./gradlew assembleDebug",
+    "e2e:cloud": "e2e/run-cloud.sh"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

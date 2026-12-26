@@ -53,7 +53,7 @@
 .adm .crops { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin: 16px 0; }
 .adm .crops figure { margin: 0; } .adm .crops figcaption { font-size: 14px; color: #5b574b; margin-top: 6px; }
 .adm .crop { position: relative; overflow: hidden; border-radius: 8px; } .adm .crop.land { width: 300px; height: 188px; } .adm .crop.port { width: 125px; height: 200px; }
-.adm .crop .bg:not(.custom) { background-size: 18px 18px; } .adm .crop .bg.templates:not(.custom) { background-size: auto; }
+.adm .crop .bg:not(.custom) { background-size: 18px 18px; background-position: 0 0, 9px 9px; } .adm .crop .bg.templates:not(.custom) { background-size: auto; }
 .adm .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 16px; }
 .adm .shots .card { margin: 0; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .adm .shots img { width: 100%; height: 250px; object-fit: contain; background: #ece8dc; }

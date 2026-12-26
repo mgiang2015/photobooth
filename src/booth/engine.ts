@@ -184,6 +184,7 @@ export class Engine {
       // Printing may have finished while the photos were uploading.
       if (kept && after !== printStatus) await this.backend.setPrintStatus(s.id, after);
       await this.countPending();
+      this.syncAgain = true; // report the new count straight away
     }
   }
 

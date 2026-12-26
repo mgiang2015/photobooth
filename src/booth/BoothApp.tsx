@@ -1,5 +1,5 @@
 import QRCode from 'qrcode';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DEMO, downloadUrl } from '../shared/config';
 import { bitmapCanvas, compose, renderPrint, samplePhoto } from '../shared/imaging';
 import type { Template } from '../shared/types';
@@ -74,14 +74,14 @@ function Home({ onStart, onStaff }: { onStart: () => void; onStaff: () => void }
   return (
     <>
       <Background page="home" />
-      <div className="screen">
+      <button className="tapzone" tabIndex={-1} aria-hidden onClick={onStart} />
+      <div className="screen welcome">
         <div className="receipt">
           {settings.eventName && <p className="event">{settings.eventName}</p>}
           <h1>Take a photo.<br />Keep the receipt.</h1>
           <button className="big" onClick={onStart}>Tap to start</button>
         </div>
       </div>
-      <button className="tapzone" tabIndex={-1} aria-hidden onClick={onStart} />
       <button className="corner" aria-label="Staff: hold for 3 seconds" onPointerUp={release} onPointerLeave={release} onPointerCancel={release}
         onPointerDown={() => { hold.current = setTimeout(onStaff, HOLD_MS); }} />
     </>
@@ -106,8 +106,8 @@ function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
   const src = useTemplatePreview(t);
   const n = t.slots.length;
   return (
-    <button className="strip" onClick={onPick}>
-      {src ? <img className="art" src={src} alt="" /> : <span className="art" style={{ aspectRatio: t.width / t.height, background: 'var(--paper)' }} />}
+    <button className="strip" onClick={onPick} style={{ '--ratio': t.width / t.height } as CSSProperties}>
+      {src ? <img className="art" src={src} alt="" /> : <span className="art" style={{ background: 'var(--paper)' }} />}
       <span className="tag">{t.name}<small>{n} photo{n > 1 ? 's' : ''}</small></span>
     </button>
   );

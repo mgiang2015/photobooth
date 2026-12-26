@@ -52,6 +52,7 @@ function Tools({ onClose }: { onClose: () => void }) {
   const s = useEngine();
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [releasing, setReleasing] = useState(false);
   const act = (work: () => Promise<string>) => async () => {
     setBusy(true);
     setNote(null);
@@ -87,6 +88,11 @@ function Tools({ onClose }: { onClose: () => void }) {
           })}>Reprint last strip</button>
           <button onClick={() => location.reload()}>Restart app</button>
           {isNative && <button onClick={act(async () => { await NativeKiosk.exit(); return 'The tablet is unlocked. Restart the app to lock it again.'; })}>Unlock tablet</button>}
+          {isNative && <button disabled={busy} onClick={act(async () => {
+            if (!releasing) { setReleasing(true); return 'Tap again to remove the lock for good. Locking again then needs a computer.'; }
+            await NativeKiosk.release();
+            return 'The lock is removed. The app can now be uninstalled.';
+          })}>Remove lock for good</button>}
         </div>
         {note && <p className={`note ${note.ok ? '' : 'bad'}`} role="status">{note.text}</p>}
       </section>

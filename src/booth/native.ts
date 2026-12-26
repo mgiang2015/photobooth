@@ -13,7 +13,10 @@ interface PrinterPlugin {
 interface KioskPlugin {
   info(): Promise<{ device: string; kiosk: boolean; deviceOwner: boolean; storageFreeMb: number; battery: number; charging: boolean }>;
   enter(): Promise<void>;
+  /** Unlocks until the app restarts. */
   exit(): Promise<void>;
+  /** Gives up control of the tablet, so the app can be uninstalled. */
+  release(): Promise<void>;
 }
 
 export const NativePrinter = registerPlugin<PrinterPlugin>('ThermalPrinter');
