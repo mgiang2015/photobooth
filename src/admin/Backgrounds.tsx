@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { isVideo, mayMove, Motion } from '../shared/Motion';
 import { canvas, toBlob } from '../shared/imaging';
-import { boxStyle, PAGES, type PageInfo } from '../shared/pages';
+import { boxStyle, builtInClip, PAGES, type PageInfo } from '../shared/pages';
 import { readClip } from '../shared/videoCanvas';
 import type { PageLayout } from '../shared/types';
 import { dragBox, FileButton, useAction, useCloud, useLoad } from './ui';
@@ -85,6 +85,7 @@ function PageCard({ page }: { page: PageInfo }) {
     return next ? 'Background saved.' : next === null ? 'Back to the built-in background.' : 'Changes saved.';
   });
 
+  const builtIn = useLoad(() => builtInClip(page.key), [page.key]).data ?? null;
   const clip = blob && page.motion && mayMove(blob) ? blob : null;
   const [ratio, setRatio] = useState(800 / 1280);
   useEffect(() => {
@@ -95,7 +96,8 @@ function PageCard({ page }: { page: PageInfo }) {
     return () => { live = false; };
   }, [clip]);
 
-  const bg = clip ? <Motion blob={clip} /> : <div className={`bg ${url ? 'custom' : page.key}`} style={url ? { backgroundImage: `url(${url})` } : undefined} />;
+  const moving = clip ?? (blob ? null : builtIn);
+  const bg = moving ? <Motion blob={moving} /> : <div className={`bg ${url ? 'custom' : page.key}`} style={url ? { backgroundImage: `url(${url})` } : undefined} />;
   return (
     <section className="card" aria-label={page.title}>
       <h2>{page.title}</h2>

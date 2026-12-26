@@ -1,3 +1,4 @@
+import printingClip from '../assets/printing.mp4';
 import type { PageKey, Settings, Slot } from './types';
 
 /** A part of a page that must sit on top of the admin's picture: a button, or something drawn live. */
@@ -39,6 +40,18 @@ export const PAGES: PageInfo[] = [
     zones: [{ key: 'qr', label: 'QR code', box: at(270, 700, 229, 217) }],
   },
 ];
+
+/** Pages whose built-in design is a clip that ships with the app. */
+export const BUILT_IN_CLIPS: Partial<Record<PageKey, string>> = { printing: printingClip };
+
+export async function builtInClip(page: PageKey): Promise<Blob | null> {
+  const url = BUILT_IN_CLIPS[page];
+  if (!url) return null;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`The built-in clip did not load (${r.status}).`);
+  const b = await r.blob();
+  return b.type.startsWith('video/') ? b : new Blob([b], { type: 'video/mp4' }); // some web views leave the type out
+}
 
 export const pageInfo = (page: PageKey) => PAGES.find((p) => p.key === page)!;
 

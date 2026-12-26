@@ -22,6 +22,11 @@ async function printed(page: Page, index: number) {
   return { width, height, rgba };
 }
 
+/** Keeps every photo as it is taken. */
+const keepPhotos = async (page: Page, photos = 1) => {
+  for (let i = 1; i <= photos; i++) await page.getByRole('button', { name: i < photos ? 'Next photo' : 'See my strip' }).click({ timeout: 20_000 });
+};
+
 const openStaffPanel = async (page: Page, pin = '2468') => {
   const corner = page.getByRole('button', { name: /Staff/ });
   await corner.hover();
@@ -37,11 +42,17 @@ for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receip
     await page.getByRole('button', { name: 'Tap to start' }).click();
     await page.getByRole('button', { name: new RegExp(name) }).click();
     await page.getByRole('button', { name: 'Confirm' }).click();
-    await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 40_000 });
+    if (photos === 3) {
+      await page.getByRole('button', { name: 'Retake' }).click({ timeout: 20_000 });
+      await expect(page.getByText('Photo 1 of 3')).toBeVisible(); // the same photo again
+    }
+    await keepPhotos(page, photos);
+    await expect(page.getByText('Happy with it?')).toBeVisible();
 
     if (photos === 3) {
       const before = await page.getByAltText(/as it will print/).getAttribute('src');
       await page.getByRole('button', { name: 'Retake photo 2' }).click();
+      await keepPhotos(page);
       await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 20_000 });
       expect(await page.getByAltText(/as it will print/).getAttribute('src')).not.toBe(before);
     }
@@ -77,6 +88,7 @@ test('the QR code can also be printed, and scans', async ({ page }) => {
   await page.getByRole('button', { name: 'Tap to start' }).click();
   await page.getByRole('button', { name: /Big smile/ }).click();
   await page.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(page);
   await page.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
   const paper = await printed(page, 0);
   expect(paper.height).toBeGreaterThan(2835);
@@ -88,6 +100,7 @@ test('a printer fault keeps the photos safe and can be retried', async ({ page }
   await page.getByRole('button', { name: 'Tap to start' }).click();
   await page.getByRole('button', { name: /Big smile/ }).click();
   await page.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(page);
   await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => { window.__printerFault = 'The printer is out of paper.'; });
   await page.getByRole('button', { name: 'Print it' }).click();
@@ -227,6 +240,7 @@ test('the printing page plays an uploaded clip, without a visible video', async 
   await booth.getByRole('button', { name: 'Tap to start' }).click();
   await booth.getByRole('button', { name: /Big smile/ }).click();
   await booth.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(booth);
   await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
   const stage = booth.locator('.stage[data-page=printing]');
   await expect(stage).toBeVisible();
@@ -239,6 +253,19 @@ test('the printing page plays an uploaded clip, without a visible video', async 
   expect((await stage.locator('video').boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(booth.locator('.qr svg')).toBeVisible();
   expect(await booth.evaluate(() => window.__printed!.length)).toBe(1); // printed once, not again for the QR page
+});
+
+test('the built-in clip plays when the admin has not set one', async ({ page }) => {
+  // This browser has no H.264, so it gets a clip it can play.
+  await page.route('**/*.mp4', (r) => r.fulfill({ path: 'e2e/fixtures/clip.webm', contentType: 'video/webm' }));
+  await page.goto('/booth');
+  await page.getByRole('button', { name: 'Tap to start' }).click();
+  await page.getByRole('button', { name: /Big smile/ }).click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(page);
+  await page.getByRole('button', { name: 'Print it' }).click();
+  await expect(page.locator('.stage[data-page=printing] canvas')).toBeVisible();
+  await expect(page.locator('.qr svg')).toBeVisible();
 });
 
 test('staff panel needs the PIN and runs the tests', async ({ page }) => {
@@ -259,6 +286,7 @@ test('admin runs a remote test, reprints and deletes', async ({ page, context })
   await booth.getByRole('button', { name: 'Tap to start' }).click();
   await booth.getByRole('button', { name: /Big smile/ }).click();
   await booth.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(booth);
   await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
   const url = (await booth.locator('.qr').getAttribute('data-url'))!;
   await booth.getByRole('button', { name: /^Done/ }).click({ timeout: 20_000 });

@@ -53,6 +53,9 @@
 .zone { position: absolute; }
 .zone.press { background: none; border: 0; border-radius: 999px; padding: 0; }
 .zone.press:active:enabled { background: rgb(0 0 0 / .14); }
+/* The buttons in the picture light up once they work. */
+[data-page=capture] .zone.press:enabled { animation: glow 1.2s ease-in-out infinite alternate; }
+.capture .pair .go { background: var(--yolk); color: var(--ink); }
 .zone.press:disabled { cursor: default; }
 .zone.fit { container-type: size; display: grid; place-items: center; }
 .zone.fit .finder { border-radius: 0; }
@@ -137,4 +140,4 @@
 .pin .keys { display: grid; grid-template-columns: repeat(3, 92px); gap: 12px; }
 .pin .keys button { height: 76px; font-size: 28px; }
 .pin output { font-size: 34px; letter-spacing: .4em; min-height: 44px; }
-@media (prefers-reduced-motion: reduce) { .outlet img { animation: none; transform: translateY(calc(-100% + 60cqh)); } .strip.on .art { animation: none; box-shadow: 0 0 0 2px #fffaeb, 0 0 22px 7px rgb(255 238 196 / .9); } .flash { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { [data-page=capture] .zone.press:enabled { animation: none; box-shadow: 0 0 22px 7px rgb(255 238 196 / .9); } .outlet img { animation: none; transform: translateY(calc(-100% + 60cqh)); } .strip.on .art { animation: none; box-shadow: 0 0 0 2px #fffaeb, 0 0 22px 7px rgb(255 238 196 / .9); } .flash { animation-duration: .01s; } }

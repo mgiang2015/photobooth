@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isVideo, mayMove } from '../shared/Motion';
-import { boxStyle, hasOwnText, zoneBox } from '../shared/pages';
+import { boxStyle, BUILT_IN_CLIPS, builtInClip, hasOwnText, zoneBox } from '../shared/pages';
 import type { PageKey } from '../shared/types';
 import { readClip } from '../shared/videoCanvas';
 import { engine } from './engine';
@@ -31,8 +31,10 @@ interface Picture {
 const pictures = new Map<string, Promise<Picture | null>>();
 const ready = new Map<string, Picture>();
 
+const builtIn = (page: PageKey) => (BUILT_IN_CLIPS[page] ? `built-in:${page}` : null);
+
 async function open(page: PageKey, path: string): Promise<Picture | null> {
-  const blob = await engine.background(page);
+  const blob = path === builtIn(page) ? await builtInClip(page).catch(() => null) : await engine.background(page);
   if (!blob) { pictures.delete(path); return null; } // not downloaded yet, so worth another try
   try {
     let p: Picture;
@@ -62,6 +64,7 @@ function loadPicture(page: PageKey, path: string) {
 export function usePreloadedPages() {
   const { backgrounds } = useEngine().settings;
   useEffect(() => {
+    for (const page of Object.keys(BUILT_IN_CLIPS) as PageKey[]) void loadPicture(page, builtIn(page)!);
     for (const [page, path] of Object.entries(backgrounds)) if (path) void loadPicture(page as PageKey, path);
   }, [backgrounds]);
 }
@@ -69,19 +72,26 @@ export function usePreloadedPages() {
 /** What a page looks like: the built-in design, or the admin's picture with or without its own text and buttons. */
 export function usePage(page: PageKey) {
   const { settings } = useEngine();
-  const path = settings.backgrounds[page];
-  const [result, setResult] = useState<{ path: string; ok: boolean } | null>(null);
+  const own = settings.backgrounds[page];
+  const [failed, setFailed] = useState<string[]>([]);
+  const [, loaded] = useState(0);
+  // The admin's picture first, then the clip that ships with the app, then the drawn design.
+  const path = [own, builtIn(page)].find((p) => p && !failed.includes(p)) ?? null;
   useEffect(() => {
-    if (!path) return;
+    if (!path || ready.has(path)) return;
     let live = true;
-    void loadPicture(page, path).then((p) => { if (live) setResult({ path, ok: Boolean(p) }); });
+    void loadPicture(page, path).then((p) => {
+      if (!live) return;
+      if (p) loaded((n) => n + 1);
+      else setFailed((f) => [...f, path]);
+    });
     return () => { live = false; };
   }, [page, path]);
   const picture = path ? ready.get(path) : undefined;
-  const loading = Boolean(path) && !picture && !(result?.path === path && !result.ok);
   return {
-    page, picture, loading,
-    ownText: Boolean(picture) && hasOwnText(settings, page),
+    page, picture,
+    loading: Boolean(path) && !picture,
+    ownText: Boolean(picture) && (path !== own || hasOwnText(settings, page)),
     zone: (key: string) => boxStyle(zoneBox(settings, page, key)),
   };
 }

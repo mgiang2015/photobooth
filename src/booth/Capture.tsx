@@ -16,13 +16,11 @@ const wait = (ms: number, signal: AbortSignal) =>
 interface CaptureProps {
   slots: Slot[];
   shots: number[];
-  /** The guest accepts or retakes every photo before the next one. */
-  confirmEach: boolean;
   onDone: (photos: Map<number, HTMLCanvasElement>) => void;
   onCancel: () => void;
 }
 
-/** Takes the photos listed in `shots`, one countdown each, then hands them all back. */
+/** Takes the photos listed in `shots`. The guest keeps or retakes each one before the next countdown. */
 export function Capture(props: CaptureProps) {
   const now = usePage('capture');
   // The look is settled once. Swapping it halfway would remove the video element and stop the camera.
@@ -31,7 +29,7 @@ export function Capture(props: CaptureProps) {
   return look.current ? <Shoot {...props} look={look.current} /> : <Background look={now} />;
 }
 
-function Shoot({ slots, shots, confirmEach, onDone, onCancel, look }: CaptureProps & { look: PageLook }) {
+function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: PageLook }) {
   const { settings } = useEngine();
   const video = useRef<HTMLVideoElement>(null);
   const screen = useRef<HTMLCanvasElement>(null);
@@ -80,15 +78,13 @@ function Shoot({ slots, shots, confirmEach, onDone, onCancel, look }: CapturePro
           const photo = grab(v, mirrorPhotos);
           freeze();
           setPhase('shot');
-          await wait(confirmEach ? 500 : 1300, stop.signal);
-          if (confirmEach) {
-            setPhase('choose');
-            const keep = await new Promise<boolean>((ok, no) => {
-              answer.current = ok;
-              stop.signal.addEventListener('abort', () => no(stop.signal.reason), { once: true });
-            });
-            if (!keep) continue;
-          }
+          await wait(500, stop.signal);
+          setPhase('choose');
+          const keep = await new Promise<boolean>((ok, no) => {
+            answer.current = ok;
+            stop.signal.addEventListener('abort', () => no(stop.signal.reason), { once: true });
+          });
+          if (!keep) continue;
           taken.set(shots[i], photo);
           i++;
         }
@@ -120,9 +116,10 @@ function Shoot({ slots, shots, confirmEach, onDone, onCancel, look }: CapturePro
   const ratio = slot.w / slot.h;
   const choosing = phase === 'choose';
   const own = look.ownText;
+  const last = step === shots.length - 1;
   // The finder has the shape of the photo window, so guests see exactly what will be kept.
   const finder = (
-    <div className="finder" style={{ aspectRatio: ratio, width: own ? `min(100cqw, calc(100cqh * ${ratio}))` : `min(92vw, calc(${confirmEach ? 58 : 68}vh * ${ratio}))` }}>
+    <div className="finder" style={{ aspectRatio: ratio, width: own ? `min(100cqw, calc(100cqh * ${ratio}))` : `min(92vw, calc(58vh * ${ratio}))` }}>
       <canvas ref={screen} />
       <video className="unseen" ref={video} muted playsInline autoPlay disablePictureInPicture aria-hidden tabIndex={-1} />
       {phase === 'count' && <div className="count" key={count} aria-live="assertive">{count}</div>}
@@ -141,14 +138,12 @@ function Shoot({ slots, shots, confirmEach, onDone, onCancel, look }: CapturePro
         </Stage>
       ) : (
         <div className={`screen capture ${look.picture ? 'over' : ''}`}>
-          <h2>{phase === 'start' ? 'Starting the camera' : choosing ? 'Keep this one?' : shots.length > 1 ? `Photo ${step + 1} of ${shots.length}` : 'Look at the camera'}</h2>
+          <h2>{phase === 'start' ? 'Starting the camera' : choosing ? last ? 'Happy with this one?' : 'Retake, or next photo?' : shots.length > 1 ? `Photo ${step + 1} of ${shots.length}` : 'Look at the camera'}</h2>
           {finder}
-          {confirmEach && (
-            <div className="pair" style={{ visibility: choosing ? 'visible' : 'hidden' }}>
-              <button className="soft" onClick={() => answer.current?.(false)}>Retake</button>
-              <button className="soft" onClick={() => answer.current?.(true)}>Confirm</button>
-            </div>
-          )}
+          <div className="pair" style={{ visibility: choosing ? 'visible' : 'hidden' }}>
+            <button className="soft" onClick={() => answer.current?.(false)}>Retake</button>
+            <button className="soft go" onClick={() => answer.current?.(true)}>{last ? 'See my strip' : 'Next photo'}</button>
+          </div>
           <div className="pips">{shots.map((s, i) => <i key={s} className={i < step || (i === step && (phase === 'shot' || choosing)) ? 'done' : i === step ? 'now' : ''} />)}</div>
         </div>
       )}

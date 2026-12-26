@@ -128,6 +128,8 @@ test('admin, booth and guest work together, also through an outage', async ({ br
   await booth.route(`${URL_}/**`, block);
   await booth.getByRole('button', { name: /Double take/ }).click();
   await booth.getByRole('button', { name: 'Confirm' }).click();
+  await booth.getByRole('button', { name: 'Next photo' }).click({ timeout: 20_000 });
+  await booth.getByRole('button', { name: 'See my strip' }).click({ timeout: 20_000 });
   await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 40_000 });
   await expect(booth.getByText('on its way out')).toBeVisible({ timeout: 20_000 });
   const url = (await booth.locator('.qr').getAttribute('data-url'))!;

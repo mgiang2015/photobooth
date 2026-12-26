@@ -2,7 +2,6 @@ import QRCode from 'qrcode';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DEMO, downloadUrl } from '../shared/config';
 import { bitmapCanvas, canvas, compose, renderPrint, samplePhoto } from '../shared/imaging';
-import { hasOwnText } from '../shared/pages';
 import { Motion } from '../shared/Motion';
 import type { Template } from '../shared/types';
 import './booth.css';
@@ -25,10 +24,8 @@ type Screen =
 const HOLD_MS = 3000;
 
 export function BoothApp() {
-  const { ready, settings } = useEngine();
+  const { ready } = useEngine();
   usePreloadedPages();
-  // A print page drawn by the admin has no retake buttons, so guests decide right after each photo.
-  const confirmEach = hasOwnText(settings, 'capture') || hasOwnText(settings, 'review');
   const [screen, setScreen] = useState<Screen>({ at: 'home' });
   const [panel, setPanel] = useState(false);
   const home = useCallback(() => setScreen({ at: 'home' }), []);
@@ -45,7 +42,7 @@ export function BoothApp() {
           setScreen({ at: 'capture', template, photos: [], shots: template.slots.map((_, i) => i) })} />
       )}
       {screen.at === 'capture' && (
-        <Capture slots={screen.template.slots} shots={screen.shots} confirmEach={confirmEach} onCancel={home}
+        <Capture slots={screen.template.slots} shots={screen.shots} onCancel={home}
           onDone={(taken) => setScreen({
             at: 'review', template: screen.template,
             photos: screen.template.slots.map((_, i) => taken.get(i) ?? screen.photos[i]),
@@ -240,7 +237,7 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
 }
 
 const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
-/** How long the built-in animation, or a picture without a known length, stays on. */
+/** How long the drawn animation, or a picture without a known length, stays on. */
 const PRINT_PAGE_MS = 5000;
 const LONGEST_CLIP_MS = 20_000;
 /** A printer that does not answer must not keep guests from their QR code. */

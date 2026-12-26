@@ -8,8 +8,8 @@ Open the admin site in any browser and sign in. Your support engineer gives you 
 
 1. They tap **Tap to start**.
 2. They tap a template, which starts to glow, and then **Confirm**. Each one shows how many photos it takes.
-3. The booth counts down and takes each photo.
-4. They see the strip as it will print. They can print it, retake one photo or retake all. If you use your own picture for the camera or print page, they confirm or retake each photo right after it is taken instead.
+3. The booth counts down and takes a photo. After each one they choose **Retake** or **Next photo**.
+4. They see the strip as it will print. They can print it, retake one photo or retake all.
 5. **Your receipt is printing** shows while the strip prints.
 6. A QR code appears. Scanning it opens a page with the photos in colour.
 
@@ -73,7 +73,8 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - The page stays until the strip has printed **and** the clip has played once, for up to 20 seconds. If printing takes longer, the clip starts again. A clip of 5 to 10 seconds works well, because guests wait for it every time.
 - A GIF or a still picture shows for at least 5 seconds.
 - If the print fails, the page ends at once and guests get their QR code with a message.
-- If the tablet cannot play the clip, the built-in page shows.
+- The built-in page is the "Your Receipt Is Printing" clip, 10 seconds long. It also shows if the tablet cannot play your clip.
+- On the camera page, the Retake and Confirm buttons in your picture light up when guests can use them.
 
 ### Tips for designs with their own buttons
 
