@@ -1,0 +1,5 @@
+/* Built-in page backgrounds, shown until an admin uploads one. */
+.bg { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.bg.home { background-color: var(--yolk); background-image: radial-gradient(var(--ink) 18%, transparent 19%), radial-gradient(var(--ink) 18%, transparent 19%); background-size: 44px 44px; background-position: 0 0, 22px 22px; }
+.bg.templates { background-color: var(--tomato); background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / .09) 0 28px, transparent 28px 56px); }
+.bg.custom { background-size: cover; background-position: center; }

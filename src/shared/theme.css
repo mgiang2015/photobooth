@@ -1,0 +1,20 @@
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource/dm-mono/500.css';
+
+:root {
+  --ink: #141414;
+  --paper: #fffdf7;
+  --yolk: #ffbf1f;
+  --tomato: #f2543d;
+  --ok: #14713d;
+  --bad: #b3261e;
+  --line: #d9d4c7;
+  --sans: 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+body { font-family: var(--sans); color: var(--ink); background: var(--paper); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #2b5fd9; outline-offset: 2px; }

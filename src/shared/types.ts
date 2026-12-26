@@ -1,0 +1,118 @@
+/** A photo window in a template, in artwork pixels. */
+export interface Slot { x: number; y: number; w: number; h: number }
+
+export interface Template {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
+  /** One entry per photo, in the order they are taken. */
+  slots: Slot[];
+  artworkPath: string;
+  enabled: boolean;
+  sort: number;
+  updatedAt: string;
+}
+
+export type PageKey = 'home' | 'templates';
+
+export interface Settings {
+  eventName: string;
+  countdownSeconds: number;
+  copies: number;
+  idleSeconds: number;
+  finishSeconds: number;
+  retentionDays: number;
+  /** -50 (lighter) to 50 (darker). */
+  darkness: number;
+  /** -50 to 50. */
+  contrast: number;
+  printQr: boolean;
+  mirrorPhotos: boolean;
+  pin: string;
+  backgrounds: Record<PageKey, string | null>;
+}
+
+export const DEFAULT_PIN = '2468';
+
+export const DEFAULT_SETTINGS: Settings = {
+  eventName: '',
+  countdownSeconds: 3,
+  copies: 1,
+  idleSeconds: 60,
+  finishSeconds: 60,
+  retentionDays: 30,
+  darkness: 0,
+  contrast: 10,
+  printQr: true,
+  mirrorPhotos: false,
+  pin: DEFAULT_PIN,
+  backgrounds: { home: null, templates: null },
+};
+
+export const mergeSettings = (data: Partial<Settings> | null | undefined): Settings => ({
+  ...DEFAULT_SETTINGS,
+  ...data,
+  backgrounds: { ...DEFAULT_SETTINGS.backgrounds, ...data?.backgrounds },
+});
+
+export type PrintStatus = 'pending' | 'printed' | 'failed';
+
+export interface Session {
+  id: string;
+  token: string;
+  boothId: string | null;
+  templateName: string;
+  createdAt: string;
+  expiresAt: string;
+  printStatus: PrintStatus;
+  finalPath: string | null;
+  photoPaths: string[];
+}
+
+export type Level = 'info' | 'warn' | 'error';
+
+export interface BoothEvent {
+  id: string;
+  boothId: string;
+  at: string;
+  level: Level;
+  /** Stable identifier listed in docs/SUPPORT_GUIDE.md. */
+  code: string;
+  message: string;
+  detail?: unknown;
+}
+
+export interface BoothStatus {
+  appVersion?: string;
+  device?: string;
+  printer?: 'ok' | 'error' | 'not_set' | 'unknown';
+  printerMessage?: string;
+  printerConnection?: string;
+  camera?: 'ok' | 'error' | 'unknown';
+  cameraMessage?: string;
+  pendingUploads?: number;
+  storageFreeMb?: number;
+  battery?: number;
+  charging?: boolean;
+  kiosk?: boolean;
+  templates?: number;
+}
+
+export interface Booth { id: string; name: string; lastSeen: string | null; status: BoothStatus }
+
+export type CommandKind = 'test_print' | 'test_camera' | 'reload' | 'retry' | 'reprint' | 'forget';
+
+export interface Command {
+  id: string;
+  boothId: string;
+  kind: CommandKind;
+  payload: { sessionId?: string; templateId?: string };
+  status: 'queued' | 'running' | 'done' | 'failed';
+  result: string | null;
+  createdAt: string;
+}
+
+export type DownloadResult =
+  | { status: 'pending' | 'expired' | 'invalid' | 'error' }
+  | { status: 'ready'; expiresAt: string; images: string[] };
