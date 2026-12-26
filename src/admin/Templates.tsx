@@ -4,7 +4,7 @@ import { addSamples } from '../shared/samples';
 import { hasStripSize, MAX_SLOTS, STRIP_HEIGHT, STRIP_WIDTH } from '../shared/slots';
 import type { Slot, Template } from '../shared/types';
 import { isOnline } from './Booths';
-import { Confirm, FileButton, useAction, useCloud, useLoad } from './ui';
+import { Confirm, dragBox, FileButton, useAction, useCloud, useLoad } from './ui';
 
 interface Draft { template: Template; artwork: Picture; isNew: boolean; notes: string[] }
 
@@ -118,25 +118,9 @@ function Editor({ draft, onClose }: { draft: Draft; onClose: (saved: boolean) =>
     return () => clearTimeout(timer);
   }, [t.slots, draft.artwork, samples]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const drag = (i: number, resize: boolean) => (e: RPointer) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const scale = t.width / stage.current!.clientWidth;
-    const from = t.slots[i];
-    const x0 = e.clientX, y0 = e.clientY;
-    const fit = (v: number, lo: number, hi: number) => Math.round(Math.min(hi, Math.max(lo, v)));
-    const go = (m: PointerEvent) => {
-      const dx = (m.clientX - x0) * scale, dy = (m.clientY - y0) * scale;
-      const next = resize
-        ? { ...from, w: fit(from.w + dx, 80, t.width - from.x), h: fit(from.h + dy, 80, t.height - from.y) }
-        : { ...from, x: fit(from.x + dx, 0, t.width - from.w), y: fit(from.y + dy, 0, t.height - from.h) };
-      setSlots((s) => s.map((v, n) => (n === i ? next : v)));
-    };
-    const stop = () => { removeEventListener('pointermove', go); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
-    addEventListener('pointermove', go);
-    addEventListener('pointerup', stop);
-    addEventListener('pointercancel', stop);
-  };
+  const drag = (i: number, resize: boolean) => (e: RPointer) =>
+    dragBox(e, { box: t.slots[i], resize, stage: stage.current!, width: t.width, height: t.height, min: 80 }, (b) =>
+      setSlots((s) => s.map((v, n) => (n === i ? { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.w), h: Math.round(b.h) } : v))));
   const swap = (i: number) => setSlots((s) => { const n = [...s]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; return n; });
 
   const save = () => act(async () => {

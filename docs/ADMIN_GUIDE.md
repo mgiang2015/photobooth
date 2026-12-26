@@ -7,9 +7,9 @@ Open the admin site in any browser and sign in. Your support engineer gives you 
 ## What guests see
 
 1. They tap **Tap to start**.
-2. They pick a template. Each one shows how many photos it takes.
+2. They tap a template, which starts to glow, and then **Confirm**. Each one shows how many photos it takes.
 3. The booth counts down and takes each photo.
-4. They see the strip as it will print. They can print it, retake one photo or retake all.
+4. They see the strip as it will print. They can print it, retake one photo or retake all. If you use your own picture for the camera or print page, they confirm or retake each photo right after it is taken instead.
 5. The strip prints, and a QR code appears. Scanning it opens a page with the photos in colour.
 
 ![The guest screens](images/guest.jpg)
@@ -53,13 +53,24 @@ The finished strip that guests download has the same size, 945 × 2835 pixels, i
 
 ## Backgrounds
 
-The **home page** and the **template selection page** each have their own background.
+Five pages can each have their own picture: the **home**, **template selection**, **camera**, **print** and **thank-you** page. A page without a picture shows the built-in design.
 
 1. Open **Backgrounds** and click **Choose a picture** for the page you want.
-2. Look at both previews. The picture fills the screen, so its edges are cut off differently when the tablet stands upright.
-3. Click **Save background**.
+2. Choose how the picture works:
+   - **The picture already has the text and buttons** ticked (the normal choice for a finished design): the app hides its own text and buttons on that page. Continue with step 3.
+   - Unticked, for a plain photo or pattern: the app draws its own text and buttons on top. Check both previews, because the edges are cut off to fill the screen. Go to step 4.
+3. Drag each blue box over the matching part of your picture, and drag its corner to resize it. Guests do not see the boxes. They show the app where to put the camera, the strip and the QR code, and where a touch counts as Confirm or Back. They start in the right place for a standard 800 × 1280 design.
+4. Click **Save background**, or **Save changes** if you only moved boxes.
 
-Click **Use the built-in background** to go back to the original. A page without its own picture always shows the built-in one. Keep logos and faces near the middle, but not in the very centre, where the text panel sits. A picture about 2560 × 1600 pixels looks sharp.
+Click **Use the built-in background** to go back to the original.
+
+Tips for designs with their own buttons:
+
+- Use the shape of the tablet's screen, for example 800 × 1280 for an upright 10-inch tablet. Twice that size, 1600 × 2560, looks sharper. On a screen of another shape the whole picture still shows, with blurred edges.
+- **Leave the template area of the template selection page empty.** The booth draws your real templates there, with the background showing through their windows. If the picture also contains strips, they only line up while the same templates are switched on, in the same order.
+- Leave plain space for the camera, the finished strip and the QR code.
+- The home and thank-you pages need no button box: guests can tap anywhere.
+- Messages that guests must see still appear, such as "Still there?" and printer or camera problems.
 
 ![Changing a background](images/backgrounds.jpg)
 

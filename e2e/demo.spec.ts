@@ -36,6 +36,7 @@ for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receip
     await page.goto('/booth');
     await page.getByRole('button', { name: 'Tap to start' }).click();
     await page.getByRole('button', { name: new RegExp(name) }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 40_000 });
 
     if (photos === 3) {
@@ -74,6 +75,7 @@ test('the QR code can also be printed, and scans', async ({ page }) => {
   await page.goto('/booth');
   await page.getByRole('button', { name: 'Tap to start' }).click();
   await page.getByRole('button', { name: /Big smile/ }).click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
   await page.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
   const paper = await printed(page, 0);
   expect(paper.height).toBeGreaterThan(2835);
@@ -84,6 +86,7 @@ test('a printer fault keeps the photos safe and can be retried', async ({ page }
   await page.goto('/booth');
   await page.getByRole('button', { name: 'Tap to start' }).click();
   await page.getByRole('button', { name: /Big smile/ }).click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Happy with it?')).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => { window.__printerFault = 'The printer is out of paper.'; });
   await page.getByRole('button', { name: 'Print it' }).click();
@@ -131,6 +134,7 @@ test('each page background can be changed and reset', async ({ page, context }) 
   });
   const home = page.getByRole('region', { name: 'Home page' });
   await home.locator('input[type=file]').setInputFiles({ name: 'bg.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await home.getByLabel('The picture already has the text and buttons').uncheck();
   await home.getByRole('button', { name: 'Save background' }).click();
   await expect(home.getByText('Background saved')).toBeVisible();
   await booth.bringToFront();
@@ -142,6 +146,65 @@ test('each page background can be changed and reset', async ({ page, context }) 
   await home.getByRole('button', { name: 'Use the built-in background' }).click();
   await booth.bringToFront();
   await expect(booth.locator('.bg.home')).toBeVisible({ timeout: 20_000 });
+});
+
+test('pictures with their own text and buttons run the whole booth', async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const booth = await context.newPage();
+  await booth.setViewportSize({ width: 800, height: 1280 });
+  await booth.goto('/booth');
+  await page.goto('/admin/backgrounds');
+  const png = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 800; c.height = 1280;
+    const x = c.getContext('2d')!;
+    x.fillStyle = '#735'; x.fillRect(0, 0, 800, 1280);
+    return c.toDataURL('image/png').split(',')[1];
+  });
+  for (const name of ['Home page', 'Template selection page', 'Camera page', 'Print page', 'Thank-you page']) {
+    const card = page.getByRole('region', { name });
+    await card.locator('input[type=file]').setInputFiles({ name: 'bg.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+    if (name === 'Print page') {
+      await card.locator('[data-zone=print]').scrollIntoViewIfNeeded();
+      const box = (await card.locator('[data-zone=print]').boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 40, { steps: 4 });
+      await page.mouse.up();
+    }
+    await card.getByRole('button', { name: 'Save background' }).click();
+    await expect(card.getByText('Background saved')).toBeVisible();
+  }
+  await booth.bringToFront();
+  await booth.reload();
+  const nothingDrawn = () => expect(booth.locator('.booth')).toHaveText(/^\s*(Demo: photos stay in this browser)?\s*$/);
+  await expect(booth.locator('.stage[data-page=home]')).toBeVisible({ timeout: 20_000 });
+  await nothingDrawn();
+  await booth.mouse.click(400, 600);
+  const confirm = booth.getByRole('button', { name: 'Confirm' });
+  await expect(confirm).toBeDisabled();
+  await nothingDrawn();
+  const double = booth.getByRole('button', { name: /Double take/ });
+  await double.click();
+  await expect(double).toHaveAttribute('aria-pressed', 'true');
+  await booth.mouse.click(592, 1117); // where the picture has its Confirm button
+  await expect(booth.locator('.stage[data-page=capture]')).toBeVisible();
+  expect((await booth.locator('.finder video').boundingBox())!.width).toBeLessThanOrEqual(1);
+  await expect(booth.getByRole('button', { name: 'Retake' })).toBeDisabled();
+  await booth.getByRole('button', { name: 'Retake' }).click({ timeout: 20_000 });
+  await expect(booth.getByText('1 / 2')).toBeVisible();
+  await confirm.click({ timeout: 20_000 });
+  await expect(booth.getByText('2 / 2')).toBeVisible();
+  await confirm.click({ timeout: 20_000 });
+  await expect(booth.getByAltText(/as it will print/)).toBeVisible();
+  const print = (await booth.getByRole('button', { name: 'Print' }).boundingBox())!;
+  expect(print.y).toBeLessThan(1034 - 50); // moved up by the admin
+  await booth.getByRole('button', { name: 'Print' }).click();
+  await expect(booth.locator('.qr[data-print=ok] svg')).toBeVisible({ timeout: 20_000 });
+  await nothingDrawn();
+  await booth.waitForTimeout(3200);
+  await booth.mouse.click(400, 200);
+  await expect(booth.locator('.stage[data-page=home]')).toBeVisible();
 });
 
 test('staff panel needs the PIN and runs the tests', async ({ page }) => {
@@ -161,6 +224,7 @@ test('admin runs a remote test, reprints and deletes', async ({ page, context })
   await booth.goto('/booth');
   await booth.getByRole('button', { name: 'Tap to start' }).click();
   await booth.getByRole('button', { name: /Big smile/ }).click();
+  await booth.getByRole('button', { name: 'Confirm' }).click();
   await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
   const url = (await booth.locator('.qr').getAttribute('data-url'))!;
   await booth.getByRole('button', { name: /^Done/ }).click({ timeout: 10_000 });

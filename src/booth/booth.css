@@ -1,6 +1,6 @@
 @import '../shared/backgrounds.css';
 
-.booth { position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; --u: min(1vw, 1.6vh); font-size: clamp(16px, calc(var(--u) * 1.9), 28px); }
+.booth { container-type: size; position: fixed; inset: 0; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; --u: min(1vw, 1.6vh); font-size: clamp(16px, calc(var(--u) * 1.9), 28px); }
 @media (orientation: portrait) { .booth { --u: min(1.5vw, 1vh); } }
 .booth button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
@@ -31,15 +31,50 @@
 .strips::before, .strips::after { content: ''; margin: auto; }
 .strip { flex: none; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 10px; background: none; border: 0; padding: 0; scroll-snap-align: center; }
 .strip .art { --h: min(100cqh - 74px, 62cqw / var(--ratio)); display: block; height: var(--h); width: calc(var(--h) * var(--ratio)); filter: drop-shadow(0 8px 14px rgb(0 0 0 / .28)); }
+.strip .art { transition: box-shadow .25s; }
+.strip.on .art { animation: glow 2.4s ease-in-out infinite alternate; }
+@keyframes glow {
+  from { box-shadow: 0 0 0 2px rgb(255 250 235 / .9), 0 0 14px 4px rgb(255 238 196 / .75); }
+  to { box-shadow: 0 0 0 2px rgb(255 250 235 / .9), 0 0 30px 10px rgb(255 238 196 / .9); }
+}
 .strip:active .art { transform: scale(.98); }
 .strip .tag { align-self: center; background: var(--paper); border-radius: 10px; padding: 8px 18px; font-weight: 700; }
 .strip .tag small { font-weight: 500; margin-left: 10px; font-size: .85em; }
 
-.capture { background: var(--ink); color: #fff; }
+.pair { display: flex; gap: calc(var(--u) * 3); }
+.pair .go { background: var(--ink); color: #fff; } .soft:disabled { opacity: .5; }
+
+/* Pages where the admin's picture has its own text and buttons. */
+.bg.loading { background: var(--ink); }
+.bg.blur { inset: -40px; filter: blur(24px) brightness(.75); }
+.stage { position: absolute; inset: 0; margin: auto; background-size: 100% 100%; }
+.booth:has(.stage) .demo { display: none; }
+.zone { position: absolute; }
+.zone.press { background: none; border: 0; border-radius: 999px; padding: 0; }
+.zone.press:active:enabled { background: rgb(0 0 0 / .14); }
+.zone.press:disabled { cursor: default; }
+.zone.fit { container-type: size; display: grid; place-items: center; }
+.zone.fit .finder { border-radius: 0; }
+.zone.fit .proof { width: 100%; height: 100%; max-width: none; }
+.zone.bare { display: grid; place-items: center; }
+/* The padding leaves room for the glow, which scrolling would cut off. */
+.zone.bare .strips { position: absolute; inset: -40px; width: auto; padding: 40px; gap: 6.4%; justify-content: safe center; }
+.zone.bare .strips::before, .zone.bare .strips::after { display: none; }
+.zone.bare .art { --h: min(100cqh, 100cqw / var(--ratio)); filter: none; }
+.zone.qr { width: auto; max-width: none; aspect-ratio: auto; border-radius: 0; padding: 1.6%; }
+.notice { position: absolute; left: 6%; right: 6%; bottom: 3%; z-index: 2; background: #fff; border-left: 8px solid var(--tomato); padding: 14px 18px; font-weight: 650; }
+.notice p { margin: 0 0 12px; }
+
+.capture { color: #fff; }
+.capture.dark { background: var(--ink); }
+.capture.over h2, .split.over .side { background: var(--paper); color: var(--ink); border-radius: 14px; padding: calc(var(--u) * 1.6) calc(var(--u) * 3); }
+.capture .soft { color: var(--ink); }
 .capture h2 { margin: 0; font-size: calc(var(--u) * 4); font-weight: 700; }
 .finder { position: relative; max-width: 100%; overflow: hidden; border-radius: 16px; background: #2b2b2b; }
-.finder video, .finder canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.finder video { transform: scaleX(-1); }
+.finder canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+/* Must stay in the page for iPhones to keep it running, but never be seen: see viewfinder.ts. */
+.finder video { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.nth { position: absolute; right: 10px; top: 10px; background: rgb(0 0 0 / .45); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 16px; }
 .count { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: calc(var(--u) * 26); color: #fff; text-shadow: 0 4px 30px rgb(0 0 0 / .55); }
 .flash { position: absolute; inset: 0; background: #fff; animation: flash .5s ease-out forwards; }
 @keyframes flash { to { opacity: 0; } }
@@ -48,7 +83,7 @@
 .pips i.done { background: #fff; }
 .pips i.now { background: var(--yolk); border-color: var(--yolk); }
 
-.split { flex-direction: row; background: #e9e4d6; gap: calc(var(--u) * 6); }
+.split { flex-direction: row; gap: calc(var(--u) * 6); }
 .split > .side { display: flex; flex-direction: column; gap: calc(var(--u) * 2); align-items: stretch; max-width: 46vw; }
 .split h2 { font-size: calc(var(--u) * 5.4); line-height: 1; letter-spacing: -.03em; margin: 0; }
 .split p { margin: 0; max-width: 34ch; line-height: 1.4; }
@@ -94,4 +129,4 @@
 .pin .keys { display: grid; grid-template-columns: repeat(3, 92px); gap: 12px; }
 .pin .keys button { height: 76px; font-size: 28px; }
 .pin output { font-size: 34px; letter-spacing: .4em; min-height: 44px; }
-@media (prefers-reduced-motion: reduce) { .flash { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .strip.on .art { animation: none; box-shadow: 0 0 0 2px #fffaeb, 0 0 22px 7px rgb(255 238 196 / .9); } .flash { animation-duration: .01s; } }

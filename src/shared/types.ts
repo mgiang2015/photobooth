@@ -14,7 +14,15 @@ export interface Template {
   updatedAt: string;
 }
 
-export type PageKey = 'home' | 'templates';
+export type PageKey = 'home' | 'templates' | 'capture' | 'review' | 'finish';
+
+/** How the app fits on top of an admin's picture. */
+export interface PageLayout {
+  /** The picture already contains the text and buttons, so the app keeps its own invisible. */
+  ownText: boolean;
+  /** Moved boxes only, as fractions of the picture. See shared/pages.ts for the defaults. */
+  zones: Record<string, Slot>;
+}
 
 export interface Settings {
   eventName: string;
@@ -32,6 +40,7 @@ export interface Settings {
   mirrorPhotos: boolean;
   pin: string;
   backgrounds: Record<PageKey, string | null>;
+  layouts: Partial<Record<PageKey, PageLayout>>;
 }
 
 export const DEFAULT_PIN = '2468';
@@ -48,7 +57,8 @@ export const DEFAULT_SETTINGS: Settings = {
   printQr: false,
   mirrorPhotos: false,
   pin: DEFAULT_PIN,
-  backgrounds: { home: null, templates: null },
+  backgrounds: { home: null, templates: null, capture: null, review: null, finish: null },
+  layouts: {},
 };
 
 export const mergeSettings = (data: Partial<Settings> | null | undefined): Settings => ({

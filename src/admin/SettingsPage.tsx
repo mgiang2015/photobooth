@@ -30,8 +30,8 @@ export function SettingsPage() {
     <form onSubmit={(e) => {
       e.preventDefault();
       void act(async () => {
-        const { backgrounds } = await cloud.getSettings(); // edited on another page
-        await cloud.saveSettings({ ...s, backgrounds });
+        const { backgrounds, layouts } = await cloud.getSettings(); // edited on another page
+        await cloud.saveSettings({ ...s, backgrounds, layouts });
         return 'Settings saved. They reach the tablet within about 15 seconds.';
       });
     }}>

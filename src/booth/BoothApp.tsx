@@ -2,12 +2,14 @@ import QRCode from 'qrcode';
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { DEMO, downloadUrl } from '../shared/config';
 import { bitmapCanvas, canvas, compose, renderPrint, samplePhoto } from '../shared/imaging';
+import { hasOwnText } from '../shared/pages';
 import type { Template } from '../shared/types';
 import './booth.css';
 import { Capture } from './Capture';
 import { engine } from './engine';
-import { useBackground, useEngine, useIdle } from './hooks';
+import { useBlobUrl, useEngine, useIdle, usePage, usePreloadedPages } from './hooks';
 import { isNative, NativeKiosk } from './native';
+import { Background, Stage, StillThere, ZoneButton } from './Stage';
 import { StaffPanel } from './StaffPanel';
 import type { LocalSession } from './store';
 
@@ -21,7 +23,10 @@ type Screen =
 const HOLD_MS = 3000;
 
 export function BoothApp() {
-  const { ready } = useEngine();
+  const { ready, settings } = useEngine();
+  usePreloadedPages();
+  // A print page drawn by the admin has no retake buttons, so guests decide right after each photo.
+  const confirmEach = hasOwnText(settings, 'capture') || hasOwnText(settings, 'review');
   const [screen, setScreen] = useState<Screen>({ at: 'home' });
   const [panel, setPanel] = useState(false);
   const home = useCallback(() => setScreen({ at: 'home' }), []);
@@ -29,7 +34,7 @@ export function BoothApp() {
   useEffect(() => { if (isNative) void NativeKiosk.enter().catch(() => {}); }, []);
   useEffect(() => { engine.busy = screen.at !== 'home' || panel; }, [screen, panel]);
 
-  if (!ready) return <div className="booth"><Background page="home" /></div>;
+  if (!ready) return <div className="booth"><div className="bg loading" /></div>;
   return (
     <div className="booth" onContextMenu={(e) => e.preventDefault()}>
       {screen.at === 'home' && <Home onStart={() => setScreen({ at: 'templates' })} onStaff={() => setPanel(true)} />}
@@ -38,7 +43,7 @@ export function BoothApp() {
           setScreen({ at: 'capture', template, photos: [], shots: template.slots.map((_, i) => i) })} />
       )}
       {screen.at === 'capture' && (
-        <Capture slots={screen.template.slots} shots={screen.shots} onCancel={home}
+        <Capture slots={screen.template.slots} shots={screen.shots} confirmEach={confirmEach} onCancel={home}
           onDone={(taken) => setScreen({
             at: 'review', template: screen.template,
             photos: screen.template.slots.map((_, i) => taken.get(i) ?? screen.photos[i]),
@@ -56,32 +61,24 @@ export function BoothApp() {
   );
 }
 
-function Background({ page }: { page: 'home' | 'templates' }) {
-  const url = useBackground(page);
-  return <div className={`bg ${url ? 'custom' : page}`} data-page={page} style={url ? { backgroundImage: `url(${url})` } : undefined} />;
-}
-
-function StillThere({ left }: { left: number }) {
-  if (left > 10 || left <= 0) return null;
-  return <button className="still"><div className="receipt"><h1>Still there?</h1><p>Starting over in {left}. Touch to keep going.</p></div></button>;
-}
-
 function Home({ onStart, onStaff }: { onStart: () => void; onStaff: () => void }) {
   const { settings } = useEngine();
   const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
   const release = () => clearTimeout(hold.current);
   useEffect(() => release, []);
+  const look = usePage('home');
   return (
     <>
-      <Background page="home" />
-      <button className="tapzone" tabIndex={-1} aria-hidden onClick={onStart} />
-      <div className="screen welcome">
+      <Background look={look} />
+      {look.ownText && <Stage look={look} />}
+      <button className="tapzone" {...(look.ownText ? { 'aria-label': 'Tap to start' } : { tabIndex: -1, 'aria-hidden': true })} onClick={onStart} />
+      {!look.ownText && !look.loading && <div className="screen welcome">
         <div className="receipt">
           {settings.eventName && <p className="event">{settings.eventName}</p>}
           <h1>Take a photo.<br />Keep the receipt.</h1>
           <button className="big" onClick={onStart}>Tap to start</button>
         </div>
-      </div>
+      </div>}
       <button className="corner" aria-label="Staff: hold for 3 seconds" onPointerUp={release} onPointerLeave={release} onPointerCancel={release}
         onPointerDown={() => { hold.current = setTimeout(onStaff, HOLD_MS); }} />
     </>
@@ -102,32 +99,61 @@ function useTemplatePreview(t: Template) {
   return src;
 }
 
-function TemplateCard({ t, onPick }: { t: Template; onPick: () => void }) {
-  const src = useTemplatePreview(t);
+/** The bare artwork, so the admin's picture shows through its photo windows. */
+function useArtwork(t: Template) {
+  const [blob, setBlob] = useState<Blob | null>(null);
+  useEffect(() => {
+    let live = true;
+    void engine.asset(t.artworkPath).then((b) => { if (live) setBlob(b); }).catch(() => {});
+    return () => { live = false; };
+  }, [t.artworkPath]);
+  return useBlobUrl(blob);
+}
+
+interface CardProps { t: Template; on: boolean; onPick: () => void }
+
+function CardButton({ t, on, onPick, src, bare }: CardProps & { src?: string; bare?: boolean }) {
   const n = t.slots.length;
+  const count = `${n} photo${n > 1 ? 's' : ''}`;
   return (
-    <button className="strip" onClick={onPick} style={{ '--ratio': t.width / t.height } as CSSProperties}>
-      {src ? <img className="art" src={src} alt="" /> : <span className="art" style={{ background: 'var(--paper)' }} />}
-      <span className="tag">{t.name}<small>{n} photo{n > 1 ? 's' : ''}</small></span>
+    <button className={`strip ${on ? 'on' : ''}`} aria-pressed={on} aria-label={`${t.name}, ${count}`} onClick={onPick} style={{ '--ratio': t.width / t.height } as CSSProperties}>
+      {src ? <img className="art" src={src} alt="" draggable={false} /> : <span className="art" style={{ background: bare ? undefined : 'var(--paper)' }} />}
+      {!bare && <span className="tag">{t.name}<small>{count}</small></span>}
     </button>
   );
 }
+const TemplateCard = (p: CardProps) => <CardButton {...p} src={useTemplatePreview(p.t)} />;
+const BareCard = (p: CardProps) => <CardButton {...p} src={useArtwork(p.t)} bare />;
 
 function Templates({ onPick, onBack }: { onPick: (t: Template) => void; onBack: () => void }) {
   const { templates, settings } = useEngine();
+  const look = usePage('templates');
   const left = useIdle(settings.idleSeconds, onBack);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const pick = templates.find((t) => t.id === chosen) ?? (templates.length === 1 ? templates[0] : undefined);
+  const confirm = () => { if (pick) onPick(pick); };
+  const Card = look.ownText ? BareCard : TemplateCard;
+  const strips = <div className="strips">{templates.map((t) => <Card key={t.id} t={t} on={t === pick} onPick={() => setChosen(t.id)} />)}</div>;
+  const none = <div className="plate">Please ask a member of staff to switch on a template.</div>;
   return (
     <>
-      <Background page="templates" />
-      <div className="screen picker">
-        <div className="plate"><h2>{templates.length ? 'Pick your strip' : 'No templates yet'}</h2></div>
-        {templates.length ? (
-          <div className="strips">{templates.map((t) => <TemplateCard key={t.id} t={t} onPick={() => onPick(t)} />)}</div>
-        ) : (
-          <div className="plate">Please ask a member of staff to switch on a template.</div>
-        )}
-        <button className="soft" onClick={onBack}>Back</button>
-      </div>
+      <Background look={look} />
+      {look.ownText ? (
+        <Stage look={look}>
+          <div className="zone bare" style={look.zone('strips')}>{templates.length ? strips : none}</div>
+          <ZoneButton look={look} zone="back" label="Back" onClick={onBack} />
+          <ZoneButton look={look} zone="confirm" label="Confirm" disabled={!pick} onClick={confirm} />
+        </Stage>
+      ) : !look.loading && (
+        <div className="screen picker">
+          <div className="plate"><h2>{templates.length ? 'Pick your strip' : 'No templates yet'}</h2></div>
+          {templates.length ? strips : none}
+          <div className="pair">
+            <button className="soft" onClick={onBack}>Back</button>
+            {templates.length > 0 && <button className="soft go" disabled={!pick} onClick={confirm}>Confirm</button>}
+          </div>
+        </div>
+      )}
       <StillThere left={left} />
     </>
   );
@@ -142,6 +168,7 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
   const [problem, setProblem] = useState('');
   const [saving, setSaving] = useState(false);
   const left = useIdle(saving ? null : settings.idleSeconds, onIdle);
+  const look = usePage('review');
 
   useEffect(() => {
     let live = true;
@@ -173,9 +200,23 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
     }
   };
 
+  const alt = 'Your strip, as it will print';
+  if (look.ownText) return (
+    <>
+      <Background look={look} />
+      <Stage look={look}>
+        <div className="zone fit" style={look.zone('strip')}>{proof && <img className="proof" src={proof} alt={alt} />}</div>
+        <ZoneButton look={look} zone="print" label="Print" disabled={!strip || saving} onClick={accept} />
+        {problem && <div className="notice" role="alert"><p>{problem}</p><button className="soft" onClick={onIdle}>Start over</button></div>}
+      </Stage>
+      <StillThere left={left} />
+    </>
+  );
   return (
-    <div className="screen split">
-      {proof && <img className="proof" src={proof} alt="Your strip, as it will print" />}
+    <>
+    <Background look={look} />
+    <div className={`screen split ${look.picture ? 'over' : ''}`}>
+      {proof && <img className="proof" src={proof} alt={alt} />}
       <div className="side">
         <h2>Happy with it?</h2>
         <p>Prints in black and white. Your download is in colour.</p>
@@ -191,11 +232,13 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
       </div>
       <StillThere left={left} />
     </div>
+    </>
   );
 }
 
 function Finish({ session, onDone }: { session: LocalSession; onDone: () => void }) {
   const { settings } = useEngine();
+  const look = usePage('finish');
   const url = downloadUrl(session.session.token);
   const [svg, setSvg] = useState('');
   const [print, setPrint] = useState<'busy' | 'ok' | 'bad'>('busy');
@@ -211,8 +254,27 @@ function Finish({ session, onDone }: { session: LocalSession; onDone: () => void
     if (!started.current) { started.current = true; void run(); }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Without a visible Done button any touch finishes, but not one left over from tapping Print.
+  const opened = useRef(Date.now());
+  if (look.ownText) return (
+    <>
+      <Background look={look} />
+      <Stage look={look}>
+        <button className="tapzone" aria-label="Done" onClick={() => { if (Date.now() - opened.current > 3000) onDone(); }} />
+        <div className="zone qr" style={look.zone('qr')} data-url={url} data-print={print} dangerouslySetInnerHTML={{ __html: svg }} />
+        {print === 'bad' && (
+          <div className="notice" role="alert">
+            <p>The strip did not print. Your photos are safe: scan the code, and tell a member of staff.</p>
+            <button className="soft" onClick={run}>Try printing again</button>
+          </div>
+        )}
+      </Stage>
+    </>
+  );
   return (
-    <div className="screen split">
+    <>
+    <Background look={look} />
+    <div className={`screen split ${look.picture ? 'over' : ''}`}>
       <div className="qr" data-url={url} dangerouslySetInnerHTML={{ __html: svg }} />
       <div className="side">
         <h2>Scan for your photos</h2>
@@ -229,5 +291,6 @@ function Finish({ session, onDone }: { session: LocalSession; onDone: () => void
         {DEMO && <a className="url" href={url} target="_blank" rel="noreferrer">{url}</a>}
       </div>
     </div>
+    </>
   );
 }

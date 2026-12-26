@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type PointerEvent as RPointer, type ReactNode } from 'react';
 import type { Backend } from '../shared/backend';
+import type { Slot } from '../shared/types';
 
 export const Cloud = createContext<Backend>(null!);
 export const useCloud = () => useContext(Cloud);
@@ -71,3 +72,26 @@ export function FileButton({ children, accept, onFile, main }: { children: React
 }
 
 export const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Follows the pointer while a box on `stage` is moved or resized, and keeps the box inside it. Units are those of width and height. */
+export function dragBox(
+  e: RPointer,
+  o: { box: Slot; resize: boolean; stage: HTMLElement; width: number; height: number; min: number },
+  onChange: (b: Slot) => void,
+) {
+  e.preventDefault();
+  e.stopPropagation();
+  const sx = o.width / o.stage.clientWidth, sy = o.height / o.stage.clientHeight;
+  const x0 = e.clientX, y0 = e.clientY, from = o.box;
+  const fit = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+  const go = (m: PointerEvent) => {
+    const dx = (m.clientX - x0) * sx, dy = (m.clientY - y0) * sy;
+    onChange(o.resize
+      ? { ...from, w: fit(from.w + dx, o.min, o.width - from.x), h: fit(from.h + dy, o.min, o.height - from.y) }
+      : { ...from, x: fit(from.x + dx, 0, o.width - from.w), y: fit(from.y + dy, 0, o.height - from.h) });
+  };
+  const stop = () => { removeEventListener('pointermove', go); removeEventListener('pointerup', stop); removeEventListener('pointercancel', stop); };
+  addEventListener('pointermove', go);
+  addEventListener('pointerup', stop);
+  addEventListener('pointercancel', stop);
+}

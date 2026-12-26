@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { boxStyle, hasOwnText, zoneBox } from '../shared/pages';
 import type { PageKey } from '../shared/types';
 import { engine } from './engine';
 
@@ -15,16 +16,49 @@ export function useBlobUrl(blob: Blob | null | undefined) {
   return url;
 }
 
-export function useBackground(page: PageKey) {
-  const path = useEngine().settings.backgrounds[page];
-  const [blob, setBlob] = useState<Blob | null>(null);
+interface Picture { url: string; ratio: number }
+/** Kept for the life of the app, so a page never flashes the built-in design while its picture loads. */
+const pictures = new Map<string, Picture>();
+
+async function loadPicture(page: PageKey, path: string) {
+  if (pictures.has(path)) return true;
+  const blob = await engine.background(page);
+  if (!blob) return false;
+  const img = await createImageBitmap(blob).catch(() => null);
+  if (!img) return false;
+  if (!pictures.has(path)) pictures.set(path, { url: URL.createObjectURL(blob), ratio: img.width / img.height });
+  img.close();
+  return true;
+}
+
+/** Fetches every page's picture ahead of time. */
+export function usePreloadedPages() {
+  const { backgrounds } = useEngine().settings;
   useEffect(() => {
+    for (const [page, path] of Object.entries(backgrounds)) if (path) void loadPicture(page as PageKey, path);
+  }, [backgrounds]);
+}
+
+/** What a page looks like: the built-in design, or the admin's picture with or without its own text and buttons. */
+export function usePage(page: PageKey) {
+  const { settings } = useEngine();
+  const path = settings.backgrounds[page];
+  const [result, setResult] = useState<{ path: string; ok: boolean } | null>(null);
+  useEffect(() => {
+    if (!path) return;
     let live = true;
-    void engine.background(page).then((b) => { if (live) setBlob(b); });
+    void loadPicture(page, path).then((ok) => { if (live) setResult({ path, ok }); });
     return () => { live = false; };
   }, [page, path]);
-  return useBlobUrl(blob);
+  const picture = path ? pictures.get(path) : undefined;
+  const loading = Boolean(path) && !picture && !(result?.path === path && !result.ok);
+  return {
+    page, picture, loading,
+    ownText: Boolean(picture) && hasOwnText(settings, page),
+    zone: (key: string) => boxStyle(zoneBox(settings, page, key)),
+  };
 }
+export type PageLook = ReturnType<typeof usePage>;
 
 /** Counts down from `seconds`, restarting on any touch, and calls onIdle at zero. Null pauses it. */
 export function useIdle(seconds: number | null, onIdle: () => void, resetOnTouch = true) {

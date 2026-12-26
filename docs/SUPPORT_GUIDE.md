@@ -136,6 +136,16 @@ If "hello" prints, the printer is fine: check that the tablet is on the same net
 2. A template must have **Show in the booth** ticked.
 3. Compare "Templates on the tablet" in Booths with the number switched on. If it is lower, look for `TEMPLATE_DOWNLOAD` in the log.
 
+### A button in the picture does nothing, or the wrong thing
+
+With **The picture already has the text and buttons** ticked, the app's buttons are invisible boxes on top of the picture.
+
+1. **Admin site > Backgrounds:** check that each blue box covers its button. Move it and click **Save changes**.
+2. Confirm only works once a template is chosen, or once a photo has been taken. Retake waits for the photo too.
+3. If text shows twice, that box is unticked. If a plain photo shows no buttons at all, untick it.
+
+The default boxes are in `src/shared/pages.ts`. Changes are stored under `layouts` in the settings row.
+
 ### The website does not show the right thing
 
 | What you see | Cause | Fix |
