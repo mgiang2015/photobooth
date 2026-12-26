@@ -54,20 +54,27 @@ The app runs in **demo mode** when no server is configured. Everything stays on 
 
 Supabase's free plan pauses a project after a week without activity. Move to the paid plan before a real event.
 
-## 2. Website (Cloudflare Pages)
+## 2. Website (Cloudflare Workers)
 
-1. In the Cloudflare dashboard, create a **Pages** project and connect this repository.
-2. Build command: `npm run build`. Output directory: `dist`.
-3. Add these environment variables. The first two are in Supabase under **Project Settings > API Keys** and **Data API**.
+The repository contains the Cloudflare settings in `wrangler.jsonc`. Cloudflare builds and publishes the site again after every push to `main`.
+
+1. In the Cloudflare dashboard, open **Workers & Pages** and connect this repository:
+   - **No Worker yet**: choose **Create application > GitHub**, pick this repository, keep the name `photobooth` and select **Save and Deploy**.
+   - **A Worker called `photobooth` exists already**: open it, then **Settings > Builds > Connect**, and pick this repository. The first build starts with the next push to `main`.
+2. Keep the branch `main` and the deploy command `npx wrangler deploy`. Leave the build command and the root directory empty: the deploy command builds the app itself.
+3. Open the address, `https://photobooth.YOUR-NAME.workers.dev`. Until the server is connected it shows **Photobooth demo**, with links to the booth and the admin site. In demo mode nobody signs in, and everything stays in the visitor's own browser.
+4. When part 1 is done, open the Worker's **Settings > Build > Build variables and secrets** and add the values below. The first two are in Supabase under **Project Settings > API Keys** and **Data API**.
 
    | Name | Value |
    | --- | --- |
-   | `NODE_VERSION` | `24` |
    | `VITE_SUPABASE_URL` | `https://YOUR-PROJECT-REF.supabase.co` |
    | `VITE_SUPABASE_ANON_KEY` | the publishable (or anon) key, **never** the secret or service role key |
-   | `VITE_PUBLIC_URL` | the site's own address, for example `https://photobooth.pages.dev` |
+   | `VITE_PUBLIC_URL` | the site's own address, for example `https://photobooth.YOUR-NAME.workers.dev` |
 
-4. Deploy, open the address and sign in with an admin account. If you see "Photobooth demo", the variables were not set when it was built: add them and deploy again.
+   Do not use the other page called **Variables and Secrets**. Those values arrive after the app is built, so the app never sees them.
+5. Build again (retry the latest build, or push a commit), open the address and sign in with an admin account.
+
+The Worker's name in the dashboard and `name` in `wrangler.jsonc` must be the same.
 
 ## 3. Signing key for the Android app
 

@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  // Must match the Worker's name in the Cloudflare dashboard.
+  "name": "photobooth",
+  "compatibility_date": "2026-12-01",
+  // Builds the app before every deploy, so the dashboard needs no build command.
+  "build": { "command": "npm run build" },
+  "assets": {
+    "directory": "./dist",
+    // /admin, /booth and /p/... are pages inside the app, not files.
+    "not_found_handling": "single-page-application"
+  }
+}

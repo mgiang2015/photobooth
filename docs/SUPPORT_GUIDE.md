@@ -7,7 +7,7 @@ How the photobooth works, how to find out what is wrong, and how to fix it. For 
 | Part | What it is | Where |
 | --- | --- | --- |
 | Tablet app | The web app inside an Android shell (Capacitor). Works without internet | `src/booth`, `android/` |
-| Admin site and guest page | The same web app on Cloudflare Pages | `src/admin`, `src/download` |
+| Admin site and guest page | The same web app on Cloudflare Workers | `src/admin`, `src/download` |
 | Server | Supabase: database, two private file stores, two functions | `supabase/` |
 | Printer | ESC/POS receipt printer. The app builds the print data, native code only carries it | `src/shared/escpos.ts`, `ThermalPrinterPlugin.java` |
 
@@ -135,6 +135,15 @@ If "hello" prints, the printer is fine: check that the tablet is on the same net
 1. The tablet must be online. Changes take up to 15 seconds.
 2. A template must have **Show in the booth** ticked.
 3. Compare "Templates on the tablet" in Booths with the number switched on. If it is lower, look for `TEMPLATE_DOWNLOAD` in the log.
+
+### The website does not show the right thing
+
+| What you see | Cause | Fix |
+| --- | --- | --- |
+| "Hello world" | Cloudflare still serves its starter Worker. This repository was never deployed there | Connect the repository and run a build (setup guide, part 2) |
+| "Photobooth demo" | The site was built without the Supabase values | Add them under **Build variables and secrets**, not **Variables and Secrets**, and build again |
+| An older version | The latest build failed | Cloudflare > the Worker > **Deployments**: open the failed build and read the end of its log |
+| The build says the name must match | The Worker has another name than `wrangler.jsonc` | Put the dashboard's name in `wrangler.jsonc` and push |
 
 ### The tablet is locked, or not locked
 
