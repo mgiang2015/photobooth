@@ -68,6 +68,15 @@ test('a booth is limited to its own data', async () => {
   expect((await other.storage.from('photos').download(`${ids.booth}/x/1.jpg`)).error).toBeTruthy();
 });
 
+test('only an admin adds page backgrounds, which may be clips', async () => {
+  const clip = new Blob(['x'], { type: 'video/mp4' });
+  const path = `backgrounds/${crypto.randomUUID()}.mp4`;
+  expect((await as.booth.storage.from('assets').upload(path, clip, { contentType: 'video/mp4' })).error).toBeTruthy();
+  expect((await as.admin.storage.from('assets').upload(path, clip, { contentType: 'video/mp4' })).error).toBeNull();
+  expect((await as.booth.storage.from('assets').download(path)).data?.type).toContain('video/mp4');
+  expect((await as.admin.storage.from('assets').remove([path])).error).toBeNull();
+});
+
 test('cleanup removes expired photos and refuses strangers', async () => {
   const s = { ...session(ids.booth), expires_at: new Date(Date.now() - 1000).toISOString(), final_path: `${ids.booth}/old/strip.jpg` };
   await as.booth.storage.from('photos').upload(s.final_path, jpg);
@@ -120,7 +129,7 @@ test('admin, booth and guest work together, also through an outage', async ({ br
   await booth.getByRole('button', { name: /Double take/ }).click();
   await booth.getByRole('button', { name: 'Confirm' }).click();
   await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 40_000 });
-  await expect(booth.getByText('on its way out')).toBeVisible();
+  await expect(booth.getByText('on its way out')).toBeVisible({ timeout: 20_000 });
   const url = (await booth.locator('.qr').getAttribute('data-url'))!;
   await guest.goto(url);
   await expect(guest.getByText('on their way')).toBeVisible();

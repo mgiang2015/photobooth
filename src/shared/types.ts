@@ -14,7 +14,7 @@ export interface Template {
   updatedAt: string;
 }
 
-export type PageKey = 'home' | 'templates' | 'capture' | 'review' | 'finish';
+export type PageKey = 'home' | 'templates' | 'capture' | 'review' | 'printing' | 'finish';
 
 /** How the app fits on top of an admin's picture. */
 export interface PageLayout {
@@ -57,7 +57,7 @@ export const DEFAULT_SETTINGS: Settings = {
   printQr: false,
   mirrorPhotos: false,
   pin: DEFAULT_PIN,
-  backgrounds: { home: null, templates: null, capture: null, review: null, finish: null },
+  backgrounds: { home: null, templates: null, capture: null, review: null, printing: null, finish: null },
   layouts: {},
 };
 

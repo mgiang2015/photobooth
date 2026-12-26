@@ -15,8 +15,11 @@ export function Background({ look }: { look: PageLook }) {
 /** The admin's picture at its own shape, with the app's live parts placed on it. */
 export function Stage({ look, children }: { look: PageLook; children?: ReactNode }) {
   const { url, ratio } = look.picture!;
+  // A picture that is almost the screen's shape fills it, instead of leaving two thin strips.
+  const fills = Math.abs((ratio * innerHeight) / innerWidth - 1) < 0.03;
+  const shape = fills ? { width: '100%', height: '100%' } : { aspectRatio: ratio, width: `min(100cqw, calc(100cqh * ${ratio}))` };
   return (
-    <div className="stage" data-page={look.page} style={{ aspectRatio: ratio, width: `min(100cqw, calc(100cqh * ${ratio}))`, backgroundImage: `url(${url})` }}>
+    <div className="stage" data-page={look.page} style={{ ...shape, backgroundImage: `url(${url})` }}>
       {children}
     </div>
   );

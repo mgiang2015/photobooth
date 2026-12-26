@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { isVideo, mayMove } from '../shared/Motion';
 import { boxStyle, hasOwnText, zoneBox } from '../shared/pages';
 import type { PageKey } from '../shared/types';
+import { readClip } from '../shared/videoCanvas';
 import { engine } from './engine';
 
 export const useEngine = () => useSyncExternalStore(engine.subscribe, engine.get);
@@ -16,19 +18,44 @@ export function useBlobUrl(blob: Blob | null | undefined) {
   return url;
 }
 
-interface Picture { url: string; ratio: number }
+interface Picture {
+  /** A still: the picture itself, or the first frame of a clip. */
+  url: string;
+  ratio: number;
+  /** Set when the picture may move. */
+  motion?: Blob;
+  /** Length of a video, when known. */
+  seconds: number;
+}
 /** Kept for the life of the app, so a page never flashes the built-in design while its picture loads. */
-const pictures = new Map<string, Picture>();
+const pictures = new Map<string, Promise<Picture | null>>();
+const ready = new Map<string, Picture>();
 
-async function loadPicture(page: PageKey, path: string) {
-  if (pictures.has(path)) return true;
+async function open(page: PageKey, path: string): Promise<Picture | null> {
   const blob = await engine.background(page);
-  if (!blob) return false;
-  const img = await createImageBitmap(blob).catch(() => null);
-  if (!img) return false;
-  if (!pictures.has(path)) pictures.set(path, { url: URL.createObjectURL(blob), ratio: img.width / img.height });
-  img.close();
-  return true;
+  if (!blob) { pictures.delete(path); return null; } // not downloaded yet, so worth another try
+  try {
+    let p: Picture;
+    if (isVideo(blob)) {
+      const clip = await readClip(blob);
+      p = { url: URL.createObjectURL(clip.still), ratio: clip.ratio, motion: blob, seconds: clip.seconds };
+    } else {
+      const img = await createImageBitmap(blob);
+      p = { url: URL.createObjectURL(blob), ratio: img.width / img.height, motion: mayMove(blob) ? blob : undefined, seconds: 0 };
+      img.close();
+    }
+    ready.set(path, p);
+    return p;
+  } catch (e) {
+    void engine.log('warn', 'BACKGROUND_UNREADABLE', `This device cannot show the ${page} background: ${e instanceof Error ? e.message : String(e)}`);
+    return null;
+  }
+}
+
+function loadPicture(page: PageKey, path: string) {
+  let p = pictures.get(path);
+  if (!p) { p = open(page, path); pictures.set(path, p); }
+  return p;
 }
 
 /** Fetches every page's picture ahead of time. */
@@ -47,10 +74,10 @@ export function usePage(page: PageKey) {
   useEffect(() => {
     if (!path) return;
     let live = true;
-    void loadPicture(page, path).then((ok) => { if (live) setResult({ path, ok }); });
+    void loadPicture(page, path).then((p) => { if (live) setResult({ path, ok: Boolean(p) }); });
     return () => { live = false; };
   }, [page, path]);
-  const picture = path ? pictures.get(path) : undefined;
+  const picture = path ? ready.get(path) : undefined;
   const loading = Boolean(path) && !picture && !(result?.path === path && !result.ok);
   return {
     page, picture, loading,

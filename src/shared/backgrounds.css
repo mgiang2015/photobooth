@@ -3,5 +3,9 @@
 .bg.home { background-color: var(--yolk); background-image: radial-gradient(var(--ink) 18%, transparent 19%), radial-gradient(var(--ink) 18%, transparent 19%); background-size: 44px 44px; background-position: 0 0, 22px 22px; }
 .bg.templates { background-color: var(--tomato); background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / .09) 0 28px, transparent 28px 56px); }
 .bg.capture { background-color: var(--ink); }
+.bg.printing { background-color: var(--yolk); }
 .bg.review, .bg.finish { background-color: #e9e4d6; }
 .bg.custom { background-size: cover; background-position: center; }
+.motion { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* Must stay in the page for iPhones to keep it running, but never be seen: see videoCanvas.ts. */
+.unseen { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

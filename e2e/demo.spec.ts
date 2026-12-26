@@ -47,7 +47,8 @@ for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receip
     }
 
     await page.getByRole('button', { name: 'Print it' }).click();
-    await expect(page.getByText('on its way out')).toBeVisible();
+    await expect(page.getByText('Your receipt is printing')).toBeVisible();
+    await expect(page.getByText('on its way out')).toBeVisible({ timeout: 20_000 });
     const url = (await page.locator('.qr').getAttribute('data-url'))!;
 
     const paper = await printed(page, 0);
@@ -161,7 +162,7 @@ test('pictures with their own text and buttons run the whole booth', async ({ pa
     x.fillStyle = '#735'; x.fillRect(0, 0, 800, 1280);
     return c.toDataURL('image/png').split(',')[1];
   });
-  for (const name of ['Home page', 'Template selection page', 'Camera page', 'Print page', 'Thank-you page']) {
+  for (const name of ['Home page', 'Template selection page', 'Camera page', 'Print page', 'Printing page', 'Thank-you page']) {
     const card = page.getByRole('region', { name });
     await card.locator('input[type=file]').setInputFiles({ name: 'bg.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
     if (name === 'Print page') {
@@ -207,6 +208,39 @@ test('pictures with their own text and buttons run the whole booth', async ({ pa
   await expect(booth.locator('.stage[data-page=home]')).toBeVisible();
 });
 
+test('the printing page plays an uploaded clip, without a visible video', async ({ page, context }) => {
+  const booth = await context.newPage();
+  await booth.goto('/booth');
+  await page.goto('/admin/backgrounds');
+  const home = page.getByRole('region', { name: 'Home page' });
+  await home.locator('input[type=file]').setInputFiles('e2e/fixtures/clip.webm');
+  await expect(home.getByRole('alert')).toContainText('Only the printing page');
+  const card = page.getByRole('region', { name: 'Printing page' });
+  await card.locator('input[type=file]').setInputFiles({ name: 'broken.mp4', mimeType: 'video/mp4', buffer: Buffer.from('not a video') });
+  await expect(card.getByRole('alert')).toContainText('cannot play');
+  await card.locator('input[type=file]').setInputFiles('e2e/fixtures/clip.webm');
+  await card.getByRole('button', { name: 'Save background' }).click();
+  await expect(card.getByText('Background saved')).toBeVisible();
+
+  await booth.bringToFront();
+  await booth.reload();
+  await booth.getByRole('button', { name: 'Tap to start' }).click();
+  await booth.getByRole('button', { name: /Big smile/ }).click();
+  await booth.getByRole('button', { name: 'Confirm' }).click();
+  await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
+  const stage = booth.locator('.stage[data-page=printing]');
+  await expect(stage).toBeVisible();
+  const colour = () => stage.locator('canvas').evaluate((c: HTMLCanvasElement) => {
+    const [r, , b] = c.getContext('2d')!.getImageData(c.width / 2, c.height / 2, 1, 1).data;
+    return r > 150 ? 'red' : b > 150 ? 'blue' : 'none';
+  });
+  await expect.poll(colour, { intervals: [100] }).toBe('red');
+  await expect.poll(colour, { intervals: [100] }).toBe('blue'); // it moves
+  expect((await stage.locator('video').boundingBox())!.width).toBeLessThanOrEqual(1);
+  await expect(booth.locator('.qr svg')).toBeVisible();
+  expect(await booth.evaluate(() => window.__printed!.length)).toBe(1); // printed once, not again for the QR page
+});
+
 test('staff panel needs the PIN and runs the tests', async ({ page }) => {
   await page.goto('/booth');
   await openStaffPanel(page, '1111');
@@ -227,7 +261,7 @@ test('admin runs a remote test, reprints and deletes', async ({ page, context })
   await booth.getByRole('button', { name: 'Confirm' }).click();
   await booth.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
   const url = (await booth.locator('.qr').getAttribute('data-url'))!;
-  await booth.getByRole('button', { name: /^Done/ }).click({ timeout: 10_000 });
+  await booth.getByRole('button', { name: /^Done/ }).click({ timeout: 20_000 });
 
   await page.goto('/admin/photos');
   await expect(page.locator('article')).toHaveCount(1);

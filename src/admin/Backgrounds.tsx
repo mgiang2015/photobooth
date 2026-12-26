@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import { isVideo, mayMove, Motion } from '../shared/Motion';
 import { canvas, toBlob } from '../shared/imaging';
 import { boxStyle, PAGES, type PageInfo } from '../shared/pages';
+import { readClip } from '../shared/videoCanvas';
 import type { PageLayout } from '../shared/types';
 import { dragBox, FileButton, useAction, useCloud, useLoad } from './ui';
 
@@ -15,6 +17,25 @@ async function shrink(file: File): Promise<Blob> {
   ctx.fillRect(0, 0, el.width, el.height);
   ctx.drawImage(img, 0, 0, el.width, el.height);
   return toBlob(el, 'image/jpeg', 0.88);
+}
+
+const MAX_CLIP_MB = 15; // the server's limit, see supabase/migrations
+
+/** Clips are stored as they are, after checking that they open. */
+async function prepare(file: File, page: PageInfo): Promise<{ blob: Blob; warning?: string }> {
+  if (!page.motion || !mayMove(file)) {
+    if (file.type.startsWith('video/')) throw new Error(page.motion ? 'Use an MP4 or WebM video.' : 'Only the printing page can play a video. Choose a picture here.');
+    return { blob: await shrink(file) };
+  }
+  if (isVideo(file) && !['video/mp4', 'video/webm'].includes(file.type)) throw new Error('Use an MP4 or WebM video.');
+  if (file.size > MAX_CLIP_MB * 1024 * 1024) throw new Error(`This file is ${Math.ceil(file.size / 1024 / 1024)} MB. The limit is ${MAX_CLIP_MB} MB. Export it smaller or shorter.`);
+  if (!isVideo(file)) return { blob: file };
+  const clip = await readClip(file).catch(() => { throw new Error('This browser cannot play the video. Export it as MP4 with the H.264 codec.'); });
+const notes = [];
+  if (clip.seconds > 20) notes.push(`The clip is ${Math.round(clip.seconds)} seconds long. Guests see the first 20 seconds.`);
+  // iPhones save this format. Many Android tablets play it, but not all.
+  if (/hvc1|hev1/.test(new TextDecoder('latin1').decode(await file.arrayBuffer()))) notes.push('This video uses HEVC, which some tablets cannot play. MP4 with H.264 is safer. If the tablet cannot play it, the built-in page shows.');
+  return { blob: file, warning: notes.join(' ') || undefined };
 }
 
 export function Backgrounds() {
@@ -64,7 +85,17 @@ function PageCard({ page }: { page: PageInfo }) {
     return next ? 'Background saved.' : next === null ? 'Back to the built-in background.' : 'Changes saved.';
   });
 
-  const bg = <div className={`bg ${url ? 'custom' : page.key}`} style={url ? { backgroundImage: `url(${url})` } : undefined} />;
+  const clip = blob && page.motion && mayMove(blob) ? blob : null;
+  const [ratio, setRatio] = useState(800 / 1280);
+  useEffect(() => {
+    if (!clip) return;
+    let live = true;
+    void (isVideo(clip) ? readClip(clip).then((c) => c.ratio) : createImageBitmap(clip).then((i) => i.width / i.height))
+      .then((r) => { if (live) setRatio(r); }).catch(() => {});
+    return () => { live = false; };
+  }, [clip]);
+
+  const bg = clip ? <Motion blob={clip} /> : <div className={`bg ${url ? 'custom' : page.key}`} style={url ? { backgroundImage: `url(${url})` } : undefined} />;
   return (
     <section className="card" aria-label={page.title}>
       <h2>{page.title}</h2>
@@ -79,7 +110,7 @@ function PageCard({ page }: { page: PageInfo }) {
         <>
           <p className="hint">The app hides its own text and buttons on this page. {page.zones.length > 0 && 'Drag each blue box over the matching part of your picture. Guests do not see the boxes. '}A screen of another shape still shows the whole picture, with soft edges.</p>
           <div className="stage page" ref={stage}>
-            <img src={url} alt={`${page.title} picture`} draggable={false} />
+            {clip ? <div className="clip" style={{ aspectRatio: ratio }}><Motion blob={clip} /></div> : <img src={url} alt={`${page.title} picture`} draggable={false} />}
             {page.zones.map((z) => {
               const box = layout.zones[z.key] ?? z.box;
               const drag = (resize: boolean) => (e: PointerEvent) =>
@@ -105,7 +136,7 @@ function PageCard({ page }: { page: PageInfo }) {
           <>
             {layoutDraft && <button className="main" disabled={busy} onClick={() => store(undefined)}>Save changes</button>}
             {layoutDraft && <button disabled={busy} onClick={() => setLayoutDraft(null)}>Cancel</button>}
-            <FileButton main={!layoutDraft} accept="image/png,image/jpeg,image/webp" onFile={(f) => act(async () => setDraft(await shrink(f)))}>Choose a picture</FileButton>
+            <FileButton main={!layoutDraft} accept={`image/png,image/jpeg,image/webp${page.motion ? ',image/gif,video/mp4,video/webm' : ''}`} onFile={(f) => act(async () => { const r = await prepare(f, page); setDraft(r.blob); return r.warning; })}>{page.motion ? 'Choose a video, GIF or picture' : 'Choose a picture'}</FileButton>
             {saved.data?.path && <button disabled={busy} onClick={() => store(null)}>Use the built-in background</button>}
           </>
         )}

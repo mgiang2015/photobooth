@@ -49,6 +49,7 @@
 .bg.blur { inset: -40px; filter: blur(24px) brightness(.75); }
 .stage { position: absolute; inset: 0; margin: auto; background-size: 100% 100%; }
 .booth:has(.stage) .demo { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .zone { position: absolute; }
 .zone.press { background: none; border: 0; border-radius: 999px; padding: 0; }
 .zone.press:active:enabled { background: rgb(0 0 0 / .14); }
@@ -72,8 +73,6 @@
 .capture h2 { margin: 0; font-size: calc(var(--u) * 4); font-weight: 700; }
 .finder { position: relative; max-width: 100%; overflow: hidden; border-radius: 16px; background: #2b2b2b; }
 .finder canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
-/* Must stay in the page for iPhones to keep it running, but never be seen: see viewfinder.ts. */
-.finder video { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .nth { position: absolute; right: 10px; top: 10px; background: rgb(0 0 0 / .45); color: #fff; border-radius: 999px; padding: 4px 12px; font-size: 16px; }
 .count { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; font-size: calc(var(--u) * 26); color: #fff; text-shadow: 0 4px 30px rgb(0 0 0 / .55); }
 .flash { position: absolute; inset: 0; background: #fff; animation: flash .5s ease-out forwards; }
@@ -100,6 +99,15 @@
 .printing { font-weight: 650; }
 .printing.bad { background: #fff; border-left: 8px solid var(--tomato); padding: 14px 18px; }
 .url { font-family: var(--mono); font-size: 14px; overflow-wrap: anywhere; user-select: text; }
+
+
+/* Built-in printing page: the guest's own strip slides out of a slot. */
+.printer { overflow: hidden; }
+.printer h1 { margin: 0; font-size: calc(var(--u) * 7); line-height: 1; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
+.slotline { width: calc(var(--u) * 40); height: calc(var(--u) * 2); flex: none; border-radius: 999px; background: var(--ink); position: relative; z-index: 1; }
+.outlet { width: calc(var(--u) * 30); flex: 1; min-height: 0; overflow: hidden; margin-top: calc(var(--u) * -4); }
+.outlet img { display: block; width: 100%; filter: grayscale(1); animation: feed 5s linear both; }
+@keyframes feed { from { transform: translateY(-100%); } to { transform: translateY(calc(-100% + 60cqh)); } }
 
 .still { position: absolute; inset: 0; z-index: 8; background: rgb(20 20 20 / .75); display: grid; place-items: center; border: 0; width: 100%; }
 
@@ -129,4 +137,4 @@
 .pin .keys { display: grid; grid-template-columns: repeat(3, 92px); gap: 12px; }
 .pin .keys button { height: 76px; font-size: 28px; }
 .pin output { font-size: 34px; letter-spacing: .4em; min-height: 44px; }
-@media (prefers-reduced-motion: reduce) { .strip.on .art { animation: none; box-shadow: 0 0 0 2px #fffaeb, 0 0 22px 7px rgb(255 238 196 / .9); } .flash { animation-duration: .01s; } }
+@media (prefers-reduced-motion: reduce) { .outlet img { animation: none; transform: translateY(calc(-100% + 60cqh)); } .strip.on .art { animation: none; box-shadow: 0 0 0 2px #fffaeb, 0 0 22px 7px rgb(255 238 196 / .9); } .flash { animation-duration: .01s; } }

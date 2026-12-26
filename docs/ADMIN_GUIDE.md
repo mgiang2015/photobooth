@@ -10,7 +10,8 @@ Open the admin site in any browser and sign in. Your support engineer gives you 
 2. They tap a template, which starts to glow, and then **Confirm**. Each one shows how many photos it takes.
 3. The booth counts down and takes each photo.
 4. They see the strip as it will print. They can print it, retake one photo or retake all. If you use your own picture for the camera or print page, they confirm or retake each photo right after it is taken instead.
-5. The strip prints, and a QR code appears. Scanning it opens a page with the photos in colour.
+5. **Your receipt is printing** shows while the strip prints.
+6. A QR code appears. Scanning it opens a page with the photos in colour.
 
 ![The guest screens](images/guest.jpg)
 
@@ -53,7 +54,7 @@ The finished strip that guests download has the same size, 945 × 2835 pixels, i
 
 ## Backgrounds
 
-Five pages can each have their own picture: the **home**, **template selection**, **camera**, **print** and **thank-you** page. A page without a picture shows the built-in design.
+Six pages can each have their own picture: the **home**, **template selection**, **camera**, **print**, **printing** and **thank-you** page. A page without a picture shows the built-in design.
 
 1. Open **Backgrounds** and click **Choose a picture** for the page you want.
 2. Choose how the picture works:
@@ -64,7 +65,18 @@ Five pages can each have their own picture: the **home**, **template selection**
 
 Click **Use the built-in background** to go back to the original.
 
-Tips for designs with their own buttons:
+### The printing page can move
+
+The printing page takes a video or a GIF as well as a still picture. It plays without sound and without any video controls, so it looks like part of the booth.
+
+- Use an **MP4 with H.264** (best), WebM or GIF, up to 15 MB. A GIF is much larger than an MP4 of the same clip and looks rougher.
+- The page stays until the strip has printed **and** the clip has played once, for up to 20 seconds. If printing takes longer, the clip starts again. A clip of 5 to 10 seconds works well, because guests wait for it every time.
+- A GIF or a still picture shows for at least 5 seconds.
+- If the print fails, the page ends at once and guests get their QR code with a message.
+- If the tablet cannot play the clip, the built-in page shows.
+
+### Tips for designs with their own buttons
+
 
 - Use the shape of the tablet's screen, for example 800 × 1280 for an upright 10-inch tablet. Twice that size, 1600 × 2560, looks sharper. On a screen of another shape the whole picture still shows, with blurred edges.
 - **Leave the template area of the template selection page empty.** The booth draws your real templates there, with the background showing through their windows. If the picture also contains strips, they only line up while the same templates are switched on, in the same order.

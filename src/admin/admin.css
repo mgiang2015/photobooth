@@ -50,6 +50,7 @@
 .adm .slot i { position: absolute; right: -11px; bottom: -11px; width: 22px; height: 22px; background: #fff; border: 3px solid #2b5fd9; cursor: nwse-resize; }
 .adm .stage.page { width: min(100%, 360px); margin: 14px 0 22px; }
 .adm .stage.page .slot b { font-size: 12px; padding: 0 6px; white-space: nowrap; }
+.adm .stage.page .clip { position: relative; overflow: hidden; }
 .adm ol.order { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 8px; }
 .adm ol.order li { display: flex; align-items: center; gap: 8px; } .adm ol.order span { flex: 1; font-weight: 600; }
 .adm .crops { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin: 16px 0; }

@@ -3,7 +3,7 @@ import type { PageKey, Settings, Slot } from './types';
 /** A part of a page that must sit on top of the admin's picture: a button, or something drawn live. */
 export interface Zone { key: string; label: string; box: Slot }
 
-export interface PageInfo { key: PageKey; title: string; text: string; zones: Zone[] }
+export interface PageInfo { key: PageKey; title: string; text: string; zones: Zone[]; motion?: boolean }
 
 /** Boxes are fractions of the picture. The defaults suit an upright 800 × 1280 design. */
 const at = (x: number, y: number, w: number, h: number): Slot => ({ x: x / 800, y: y / 1280, w: w / 800, h: h / 1280 });
@@ -33,6 +33,7 @@ export const PAGES: PageInfo[] = [
       { key: 'print', label: 'Print', box: at(303, 1034, 194, 61) },
     ],
   },
+  { key: 'printing', title: 'Printing page', text: 'Plays while the strip prints, just before the QR code. Takes a video, a GIF or a still picture.', zones: [], motion: true },
   {
     key: 'finish', title: 'Thank-you page', text: 'Shows the QR code. Guests can tap anywhere else to finish.',
     zones: [{ key: 'qr', label: 'QR code', box: at(270, 700, 229, 217) }],

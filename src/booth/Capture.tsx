@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Slot } from '../shared/types';
+import { paintVideo } from '../shared/videoCanvas';
 import { cameraProblem, closeCamera, grab, openCamera } from './camera';
 import { engine } from './engine';
 import { useEngine, useIdle, usePage, type PageLook } from './hooks';
 import { Background, Stage, StillThere, ZoneButton } from './Stage';
-import { startViewfinder } from './viewfinder';
+
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((ok, no) => {
@@ -72,7 +73,7 @@ function Shoot({ slots, shots, confirmEach, onDone, onCancel, look }: CapturePro
           const slot = slots[shots[i]];
           setStep(i);
           setPhase('ready');
-          freeze = startViewfinder(v, screen.current!, slot.w / slot.h);
+          freeze = paintVideo(v, screen.current!, slot.w / slot.h);
           await wait(1200, stop.signal);
           setPhase('count');
           for (let n = countdownSeconds; n > 0; n--) { setCount(n); await wait(1000, stop.signal); }
@@ -123,7 +124,7 @@ function Shoot({ slots, shots, confirmEach, onDone, onCancel, look }: CapturePro
   const finder = (
     <div className="finder" style={{ aspectRatio: ratio, width: own ? `min(100cqw, calc(100cqh * ${ratio}))` : `min(92vw, calc(${confirmEach ? 58 : 68}vh * ${ratio}))` }}>
       <canvas ref={screen} />
-      <video ref={video} muted playsInline autoPlay disablePictureInPicture aria-hidden tabIndex={-1} />
+      <video className="unseen" ref={video} muted playsInline autoPlay disablePictureInPicture aria-hidden tabIndex={-1} />
       {phase === 'count' && <div className="count" key={count} aria-live="assertive">{count}</div>}
       {phase === 'shot' && <div className="flash" />}
       {own && shots.length > 1 && <span className="nth">{step + 1} / {shots.length}</span>}

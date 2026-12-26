@@ -48,7 +48,7 @@ export interface Backend {
 
 export const PAGE_SIZE = 24;
 
-export const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+export const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 
 const made = new Map<string, Promise<Backend>>();
 

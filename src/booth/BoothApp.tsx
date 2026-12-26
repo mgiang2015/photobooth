@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { DEMO, downloadUrl } from '../shared/config';
 import { bitmapCanvas, canvas, compose, renderPrint, samplePhoto } from '../shared/imaging';
 import { hasOwnText } from '../shared/pages';
+import { Motion } from '../shared/Motion';
 import type { Template } from '../shared/types';
 import './booth.css';
 import { Capture } from './Capture';
@@ -18,7 +19,8 @@ type Screen =
   | { at: 'templates' }
   | { at: 'capture'; template: Template; shots: number[]; photos: HTMLCanvasElement[] }
   | { at: 'review'; template: Template; photos: HTMLCanvasElement[] }
-  | { at: 'finish'; session: LocalSession };
+  | { at: 'printing'; session: LocalSession }
+  | { at: 'finish'; session: LocalSession; job: Promise<string | null> };
 
 const HOLD_MS = 3000;
 
@@ -52,9 +54,10 @@ export function BoothApp() {
       {screen.at === 'review' && (
         <Review template={screen.template} photos={screen.photos} onIdle={home}
           onRetake={(shots) => setScreen({ at: 'capture', template: screen.template, photos: screen.photos, shots })}
-          onSaved={(session) => setScreen({ at: 'finish', session })} />
+          onSaved={(session) => setScreen({ at: 'printing', session })} />
       )}
-      {screen.at === 'finish' && <Finish session={screen.session} onDone={home} />}
+      {screen.at === 'printing' && <Printing session={screen.session} onNext={(job) => setScreen({ at: 'finish', session: screen.session, job })} />}
+      {screen.at === 'finish' && <Finish session={screen.session} job={screen.job} onDone={home} />}
       {panel && <StaffPanel onClose={() => setPanel(false)} />}
       {DEMO && !panel && <div className="demo">Demo: photos stay in this browser</div>}
     </div>
@@ -236,22 +239,74 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
   );
 }
 
-function Finish({ session, onDone }: { session: LocalSession; onDone: () => void }) {
+const pause = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+/** How long the built-in animation, or a picture without a known length, stays on. */
+const PRINT_PAGE_MS = 5000;
+const LONGEST_CLIP_MS = 20_000;
+/** A printer that does not answer must not keep guests from their QR code. */
+const PRINT_WAIT_MS = 45_000;
+
+/** Shown until the strip is printed and the animation has played once. A failed print moves on at once. */
+function Printing({ session, onNext }: { session: LocalSession; onNext: (job: Promise<string | null>) => void }) {
+  const look = usePage('printing');
+  const strip = useBlobUrl(session.final);
+  const job = useRef<Promise<string | null>>(undefined);
+  const next = useRef(onNext);
+  next.current = onNext;
+  // Just short of the clip's length, so it does not visibly start again.
+  const shown = look.picture?.seconds ? Math.min(LONGEST_CLIP_MS, look.picture.seconds * 1000 - 100) : PRINT_PAGE_MS;
+
+  useEffect(() => {
+    if (look.loading) return;
+    let live = true;
+    const print = (job.current ??= engine.printSession(session));
+    const played = pause(shown);
+    void Promise.race([print.then((problem) => (problem ? undefined : played)), pause(PRINT_WAIT_MS)])
+      .then(() => { if (live) next.current(print); });
+    return () => { live = false; };
+  }, [look.loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const motion = look.picture?.motion && <Motion blob={look.picture.motion} />;
+  if (look.ownText) return (
+    <>
+      <Background look={look} />
+      <Stage look={look}>{motion}<span className="sr" role="status">Your receipt is printing</span></Stage>
+    </>
+  );
+  if (look.loading) return <Background look={look} />;
+  return (
+    <>
+      <Background look={look} />
+      {motion}
+      <div className="screen printer" role="status">
+        {look.picture ? <div className="plate"><h2>Your receipt is printing</h2></div> : (
+          <>
+            <h1>Your receipt is printing</h1>
+            <div className="slotline" />
+            <div className="outlet">{strip && <img src={strip} alt="" />}</div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function Finish({ session, job, onDone }: { session: LocalSession; job: Promise<string | null>; onDone: () => void }) {
   const { settings } = useEngine();
   const look = usePage('finish');
   const url = downloadUrl(session.session.token);
   const [svg, setSvg] = useState('');
   const [print, setPrint] = useState<'busy' | 'ok' | 'bad'>('busy');
-  const started = useRef(false);
   const left = useIdle(print === 'busy' ? null : settings.finishSeconds, onDone);
 
-  const run = async () => {
+  const follow = async (p: Promise<string | null>) => {
     setPrint('busy');
-    setPrint((await engine.printSession(session)) ? 'bad' : 'ok');
+    setPrint((await p) ? 'bad' : 'ok');
   };
+  const run = () => follow(engine.printSession(session));
   useEffect(() => {
     void QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then(setSvg);
-    if (!started.current) { started.current = true; void run(); }
+    void follow(job);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Without a visible Done button any touch finishes, but not one left over from tapping Print.

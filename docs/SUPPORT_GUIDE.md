@@ -42,6 +42,7 @@ Work through these in order. Most problems show up by step 3.
 | `TEMPLATE_DOWNLOAD` | Artwork could not be fetched, so that template is hidden on the tablet | Upload the template again |
 | `TEMPLATE_SIZE` | A template is not 945 × 2835 pixels, so the tablet hides it | Upload the artwork again at the right size |
 | `BACKGROUND_DOWNLOAD` | A background could not be fetched. The built-in one shows | Upload the background again |
+| `BACKGROUND_UNREADABLE` | The tablet cannot show a picture or clip, so the built-in page shows | Usually a video in HEVC (iPhone) format. Convert it to MP4 with H.264, for example `ffmpeg -i in.mp4 -an -c:v libx264 -pix_fmt yuv420p out.mp4`, and upload it again |
 | `PRINT_FAILED` | A print failed. The message says why | See "Printing" |
 | `CAMERA_FAILED` | The camera did not open, or stopped | See "Camera" |
 | `SAVE_FAILED` | A session could not be stored on the tablet | Almost always full storage. Free some space |
