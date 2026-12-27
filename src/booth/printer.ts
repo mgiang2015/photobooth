@@ -42,5 +42,5 @@ export const print = (cfg: LocalConfig, bitmap: Bitmap, copies: number) =>
       throw new Error(`Printing stopped part way: ${message(e)}`);
     }
     // Paper can run out during the job. A printer that does not answer here is still busy, not broken.
-    try { await check(cfg); } catch (e) { if (/paper|cover|error/i.test(message(e))) throw e; }
+    try { await check(cfg); } catch (e) { if (/paper|error/i.test(message(e))) throw e; }
   });

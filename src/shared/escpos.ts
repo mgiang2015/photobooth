@@ -122,7 +122,7 @@ export function readStatus(reply: Uint8Array): string | null {
   if (bytes.length < 2) return null;
   const [offline, paper] = bytes;
   if (paper & 0x60) return 'The printer is out of paper.';
-  if (offline & 0x04) return 'The printer cover is open.';
+  // The cover bit (0x04) is ignored: a printer without a cover sets it even though the strip came out.
   if (offline & 0x40) return 'The printer reports an error. Check for a paper jam, then switch it off and on.';
   return null;
 }

@@ -79,7 +79,8 @@ First press **Test print** in the staff panel.
 | The Bluetooth printer did not answer | Another phone may be connected to it. Switch the printer off and on. If needed, remove the pairing in Android Settings and pair again |
 | No printer answered at ... | See "Network printer" below |
 | Local network access was refused | Android Settings > Apps > Photobooth > Permissions: allow nearby devices |
-| Out of paper / cover is open | As it says. If the paper is fine, clean the paper sensor |
+| Out of paper | As it says. If the paper is fine, clean the paper sensor |
+| The printer cover is open | Only app versions up to 0.5.3 say this. Printers without a cover can report it after a good print, so later versions ignore it. Update the app |
 | Printing stopped part way | Usually power. Use the printer's own power supply and charge its battery. Over Bluetooth, move it closer |
 
 **Something comes out, but wrong**
@@ -96,6 +97,7 @@ First press **Test print** in the staff panel.
 | White lines along the paper | Dirty or worn print head | Clean it with isopropyl alcohol when cool |
 | Pale, and slower and slower | Weak power supply or an overheated head | Use the original power supply, let it cool, lower Darkness |
 | The strip is not cut | The printer has no cutter, or the option is off | Staff panel > Printer > **Cut the paper**. Without a cutter, switch it off and tear by hand |
+| The strip did not come out, and the app says it printed | The cover may be open. The app does not check it, because some printers report it wrongly | Close the cover, then **Reprint last strip** |
 | Prints fine, but the booth never notices missing paper | Many low-cost printers never report their status | Nothing to fix. Check the paper by eye |
 
 **Network printer.** From a computer on the same network:

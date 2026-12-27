@@ -124,6 +124,9 @@ describe('readStatus', () => {
     expect(readStatus(new Uint8Array())).toBeNull();
     expect(readStatus(Uint8Array.of(0x12, 0x12))).toBeNull();
     expect(readStatus(Uint8Array.of(0x12, 0x72))).toMatch(/paper/);
-    expect(readStatus(Uint8Array.of(0x16, 0x12))).toMatch(/cover/);
+    expect(readStatus(Uint8Array.of(0x52, 0x12))).toMatch(/error/);
+    // Some printers have no cover, but report it as open after a good print.
+    expect(readStatus(Uint8Array.of(0x16, 0x12))).toBeNull();
+    expect(readStatus(Uint8Array.of(0x16, 0x72))).toMatch(/paper/);
   });
 });
