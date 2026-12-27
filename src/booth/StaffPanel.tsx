@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION, DEMO } from '../shared/config';
-import { methodOf, PRINT_METHODS, type PrinterProfile } from '../shared/escpos';
+import { isOnePiece, methodOf, SLICE_BYTES, PRINT_METHODS, type PrinterProfile } from '../shared/escpos';
 import { DEFAULT_PIN } from '../shared/types';
 import { engine } from './engine';
 import { useEngine } from './hooks';
@@ -161,13 +161,16 @@ function PrinterSetup({ config }: { config: LocalConfig }) {
           </select>
         </label>
         <label>Print method
-          <select value={methodOf(p).letter} onChange={(e) => {
+          <select value={methodOf(p).letter} disabled={isOnePiece(p)} onChange={(e) => {
             const { imageCommand, sliceBytes } = PRINT_METHODS.find((m) => m.letter === e.target.value)!;
             profile({ imageCommand, sliceBytes });
           }}>
-            {PRINT_METHODS.map((m) => <option key={m.letter} value={m.letter}>{m.letter}: {m.label}</option>)}
+            {PRINT_METHODS.slice(1).map((m) => <option key={m.letter} value={m.letter}>{m.letter}: {m.label}</option>)}
           </select>
         </label>
+        <label className="row"><input type="checkbox" checked={isOnePiece(p)} onChange={(e) => profile({
+          onePiece: e.target.checked, sliceBytes: p.sliceBytes === SLICE_BYTES.whole ? undefined : p.sliceBytes,
+        })} />Send the whole strip in one piece</label>
         <label className="row"><input type="checkbox" checked={p.cut} onChange={(e) => profile({ cut: e.target.checked })} />Cut the paper after each strip</label>
       </div>
       {(c.type === 'usb' || c.type === 'bluetooth') && (
