@@ -10,6 +10,10 @@ export interface PrinterProfile {
   imageCommand: 'raster' | 'graphics' | 'columns';
   /** Most picture bytes in one command, see SLICE_BYTES. Not used for columns. Missing in settings saved before 0.5.3. */
   sliceBytes?: number;
+  /** Sends the whole strip as one picture, whatever the command and slices above say. */
+  onePiece?: boolean;
+  /** Moves the print to centre it on the paper: below 0 to the left, above 0 to the right. */
+  shiftMm?: number;
   cut: boolean;
   feedLines: number;
 }
@@ -19,6 +23,27 @@ export interface Bitmap {
   height: number;
   /** One bit per dot, 1 = black, rows padded to whole bytes. */
   data: Uint8Array;
+}
+
+/**
+ * Where the picture goes on the print head's dots. Paper often does not lie in the middle of the head.
+ * The picture gets narrower by what it moves on both sides, so its margins are equal and nothing is cut off.
+ */
+export function placement({ widthDots, shiftMm = 0 }: PrinterProfile) {
+  const shift = Math.round(shiftMm * (widthDots >= 900 ? 300 / 25.4 : 8)); // 203 dpi is 8 dots per mm
+  return { width: widthDots - 2 * Math.abs(shift), left: Math.max(0, 2 * shift) };
+}
+
+/** Widens a picture to the whole print head, with blank paper beside it. */
+export function place(b: Bitmap, profile: PrinterProfile): Bitmap {
+  const { left } = placement(profile);
+  if (b.width === profile.widthDots) return b;
+  const from = Math.ceil(b.width / 8), to = Math.ceil(profile.widthDots / 8);
+  const data = new Uint8Array(to * b.height);
+  for (let y = 0; y < b.height; y++)
+    for (let x = 0; x < b.width; x++)
+      if (b.data[y * from + (x >> 3)] & (0x80 >> (x & 7))) data[y * to + ((x + left) >> 3)] |= 0x80 >> ((x + left) & 7);
+  return { width: profile.widthDots, height: b.height, data };
 }
 
 export interface Tone { darkness: number; contrast: number }
@@ -87,7 +112,7 @@ const MAX_ROWS = 2303;
 
 export type PrintMethod = Pick<PrinterProfile, 'imageCommand' | 'sliceBytes'> & { letter: string; label: string };
 
-/** The choices in the staff panel. The first six are on the comparison sheet. */
+/** Ways of sending a picture. The first six are on the comparison sheet. A has its own switch, see isOnePiece. */
 export const PRINT_METHODS: PrintMethod[] = [
   { letter: 'A', label: 'Standard, in one piece', imageCommand: 'raster', sliceBytes: SLICE_BYTES.whole },
   { letter: 'B', label: 'Standard, large slices', imageCommand: 'raster', sliceBytes: SLICE_BYTES.large },
@@ -99,8 +124,11 @@ export const PRINT_METHODS: PrintMethod[] = [
   { letter: 'H', label: 'Newer Epson, small slices', imageCommand: 'graphics', sliceBytes: SLICE_BYTES.small },
 ];
 
+/** Version 0.6.1 stored this choice as a slice size. */
+export const isOnePiece = (p: PrinterProfile) => p.onePiece ?? p.sliceBytes === SLICE_BYTES.whole;
+
 export const methodOf = (p: PrinterProfile) =>
-  PRINT_METHODS.find((m) => m.imageCommand === p.imageCommand && (m.imageCommand === 'columns' || m.sliceBytes === (p.sliceBytes ?? SLICE_BYTES.normal)))
+  PRINT_METHODS.slice(1).find((m) => m.imageCommand === p.imageCommand && (m.imageCommand === 'columns' || m.sliceBytes === (p.sliceBytes ?? SLICE_BYTES.normal)))
   ?? PRINT_METHODS[2];
 
 /** 24 rows as ESC * wants them: column by column, three bytes each, top dot first. */
@@ -120,7 +148,8 @@ export function joinBytes(parts: Uint8Array[]) {
   return total;
 }
 
-export function encodePrint(b: Bitmap, profile: PrinterProfile, copies = 1): Uint8Array {
+export function encodePrint(b: Bitmap, settings: PrinterProfile, copies = 1): Uint8Array {
+  const profile: PrinterProfile = isOnePiece(settings) ? { ...settings, imageCommand: 'raster', sliceBytes: SLICE_BYTES.whole } : settings;
   const rowBytes = Math.ceil(b.width / 8);
   const byColumns = profile.imageCommand === 'columns';
   const bandRows = byColumns ? 24

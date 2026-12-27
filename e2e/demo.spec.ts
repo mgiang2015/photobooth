@@ -334,6 +334,30 @@ test('staff panel needs the PIN and runs the tests', async ({ page }) => {
     return b[at + 6];
   })).toBe(96);
 
+  // One piece is a switch of its own: one command holds the whole picture.
+  const onePiece = page.getByLabel('Send the whole strip in one piece');
+  await expect(onePiece).not.toBeChecked();
+  await onePiece.click();
+  await expect(onePiece).toBeChecked();
+  await expect(page.getByLabel('Print method')).toBeDisabled();
+  await page.evaluate(() => { window.__printed = []; });
+  await page.getByRole('button', { name: 'Test print' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const b = window.__printed?.at(-1);
+    return b ? b[11] + b[12] * 256 : 0;
+  })).toBe(800);
+  await onePiece.click();
+  await expect(onePiece).not.toBeChecked();
+  await expect(page.getByLabel('Print method')).toHaveValue('B');
+
+  // Moved 1.5 mm to the left, the test strip's border still prints whole, and the blank is on the right.
+  await page.getByLabel('Centre the print').selectOption('-1.5');
+  await page.evaluate(() => { window.__printed = []; });
+  await page.getByRole('button', { name: 'Test print' }).click();
+  const moved = await printed(page, 0);
+  const middle = Array.from({ length: moved.width }, (_, x) => moved.rgba[(100 * moved.width + x) * 4] === 0);
+  expect([moved.width, middle.indexOf(true), middle.lastIndexOf(true)]).toEqual([640, 0, 615]);
+
   await page.evaluate(() => { window.__printed = []; });
   await page.getByRole('button', { name: 'Compare print methods' }).click();
   await expect(page.getByText('Comparison sheet sent')).toBeVisible();

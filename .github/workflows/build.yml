@@ -26,6 +26,8 @@ jobs:
   android:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      signed: ${{ steps.apk.outputs.signed }}
     env:
       # Settings > Secrets and variables > Actions > Variables. Without them the app is built in demo mode.
       VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -42,6 +44,7 @@ jobs:
       - run: npm ci
       - run: npm run android:sync
       - name: Build the APK
+        id: apk
         working-directory: android
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
@@ -49,6 +52,7 @@ jobs:
             export KEYSTORE_FILE="$RUNNER_TEMP/photobooth.jks"
             ./gradlew assembleRelease
             cp app/build/outputs/apk/release/app-release.apk ../photobooth.apk
+            echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::No signing key is set, so this APK cannot update an earlier one in place. See docs/SETUP.md."
             ./gradlew assembleDebug
@@ -58,3 +62,28 @@ jobs:
         with:
           name: photobooth-apk
           path: photobooth.apk
+
+  # Puts the signed app at a fixed address, so that admins can upgrade a tablet without a GitHub account:
+  # https://github.com/<owner>/<repository>/releases/latest/download/photobooth.apk
+  release:
+    needs: [test, android]
+    if: github.ref == 'refs/heads/main' && needs.android.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: photobooth-apk }
+      - run: |
+          tag="v$(node -p "require('./package.json').version")"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" photobooth.apk --clobber
+          else
+            gh release create "$tag" photobooth.apk --target "$GITHUB_SHA" --title "Photobooth ${tag#v}" --notes "How to install it: see \"Upgrade the tablet app\" in docs/ADMIN_GUIDE.md."
+          fi

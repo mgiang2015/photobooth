@@ -107,8 +107,8 @@ Android only updates an app when both versions are signed with the same key. Wit
 
 ## 4. Android app
 
-1. In GitHub, open **Actions > Build and test**, choose the newest successful run on `main` and download **photobooth-apk**. Use **Run workflow** to build again after changing variables.
-2. Unzip it, copy `photobooth.apk` to the tablet and open it. Allow installing from this source when Android asks.
+1. In GitHub, open **Releases** and download **photobooth.apk** from the newest one. Without a signing key there are no releases: open **Actions > Build and test** instead, choose the newest successful run on `main` and download **photobooth-apk**. Use **Run workflow** to build again after changing variables.
+2. Copy `photobooth.apk` to the tablet (unzip a download from Actions first) and open it. Allow installing from this source when Android asks.
 3. Open the app and allow the camera.
 4. Hold the **top left corner** of the home page for 3 seconds and enter the PIN **2468**.
 5. Under **Booth account**, sign in with the tablet's booth account. The booth appears in the admin site within 15 seconds.
@@ -123,7 +123,7 @@ To build it yourself instead, install Android Studio, create `.env.local` from `
    - **Network**: print the printer's self-test page to find its IP address (usually: hold the feed button while switching it on). Reserve that address in the router.
 2. In the staff panel, under **Printer**, choose the connection, search for the printer or type its address, and choose the **print width**. It starts at 945 dots, which is 80 mm at 300 dpi. Check the printer's resolution: at 203 dpi, choose 576 or 640.
 3. Tap **Test print**. Check that the border is complete on all four sides, the grey steps are visible and the face is clear. If not, see "Printing" in the [support guide](SUPPORT_GUIDE.md).
-4. In the staff panel, press **Compare print methods** and choose the letter that prints smoothest under **Print method**.
+4. In the staff panel, press **Compare print methods** and choose the letter that prints smoothest under **Print method**. For A, tick **Send the whole strip in one piece**.
 5. Tune **Darkness** and **Contrast** in the admin site under Settings, and test again.
 
 ## 6. Lock the tablet

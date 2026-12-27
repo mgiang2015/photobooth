@@ -35,7 +35,7 @@ export const printComparison = (cfg: LocalConfig, sample: (m: PrintMethod) => Bi
   send(cfg, () => {
     // In one piece goes last: a printer that cannot do it may print letters after it.
     const order = PRINT_METHODS.slice(0, 6).reverse();
-    return joinBytes(order.map((m, i) => encodePrint(sample(m), { ...cfg.profile, ...m, feedLines: i < order.length - 1 ? 1 : 4, cut: cfg.profile.cut && i === order.length - 1 })));
+    return joinBytes(order.map((m, i) => encodePrint(sample(m), { ...cfg.profile, ...m, onePiece: undefined, feedLines: i < order.length - 1 ? 1 : 4, cut: cfg.profile.cut && i === order.length - 1 })));
   });
 
 const send = (cfg: LocalConfig, build: () => Uint8Array) =>

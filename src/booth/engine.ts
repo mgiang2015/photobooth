@@ -1,7 +1,7 @@
 import { getBackend, newToken, type Backend, type Role } from '../shared/backend';
 import { APP_VERSION, DEMO, downloadUrl } from '../shared/config';
 import { compose, methodSample, renderPrint, samplePhoto, testStrip, toBlob } from '../shared/imaging';
-import { dither, type Bitmap, type PrintMethod } from '../shared/escpos';
+import { dither, place, placement, type Bitmap, type PrintMethod } from '../shared/escpos';
 import { hasStripSize, STRIP_HEIGHT, STRIP_WIDTH } from '../shared/slots';
 import { DEFAULT_SETTINGS, mergeSettings, type BoothStatus, type Command, type Level, type PageKey, type PrintStatus, type Session, type Settings, type Template } from '../shared/types';
 import { cameraProblem, testCamera } from './camera';
@@ -279,8 +279,8 @@ export class Engine {
     let problem: string | null = null;
     try {
       const img = await createImageBitmap(s.final);
-      const bmp = renderPrint(img, config.profile.widthDots, settings, settings.printQr ? downloadUrl(s.session.token) : undefined);
-      await print(config, bmp, copies);
+      const bmp = renderPrint(img, placement(config.profile).width, settings, settings.printQr ? downloadUrl(s.session.token) : undefined);
+      await print(config, place(bmp, config.profile), copies);
     } catch (e) { problem = text(e); }
     this.printerIs(problem);
     if (problem) await this.log('error', 'PRINT_FAILED', problem, { session: s.id, connection: config.connection.type });
@@ -300,7 +300,7 @@ export class Engine {
   /** Prints the test pattern, or a template filled with sample people. */
   async testPrint(templateId?: string): Promise<string> {
     const { config, settings, boothName, templates } = this.state;
-    const w = config.profile.widthDots;
+    const w = placement(config.profile).width;
     let bitmap: Bitmap, name = 'Test strip';
     if (templateId) {
       const t = templates.find((x) => x.id === templateId);
@@ -311,12 +311,12 @@ export class Engine {
     } else {
       const strip = testStrip(w, [
         `${boothName}  v${APP_VERSION}`, new Date().toLocaleString(),
-        `${w} dots  ${config.connection.type}`, `darkness ${settings.darkness}  contrast ${settings.contrast}`,
+        `${config.profile.widthDots} dots  ${config.connection.type}`, `darkness ${settings.darkness}  contrast ${settings.contrast}`,
       ]);
       bitmap = dither(strip.getContext('2d')!.getImageData(0, 0, strip.width, strip.height).data, strip.width, strip.height, settings);
     }
     try {
-      await print(config, bitmap, 1);
+      await print(config, place(bitmap, config.profile), 1);
       this.printerIs(null);
       return `${name} sent to the printer.`;
     } catch (e) {
@@ -334,13 +334,13 @@ export class Engine {
   async comparePrintMethods(): Promise<string> {
     const { config, settings } = this.state;
     const sample = (m: PrintMethod) => {
-      const el = methodSample(config.profile.widthDots, m.letter, m.label);
-      return dither(el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data, el.width, el.height, settings);
+      const el = methodSample(placement(config.profile).width, m.letter, m.label);
+      return place(dither(el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data, el.width, el.height, settings), config.profile);
     };
     try {
       await printComparison(config, sample);
       this.printerIs(null);
-      return 'Comparison sheet sent. Pick the letter that looks best under Print method.';
+      return 'Comparison sheet sent. Pick the letter that looks best under Print method. For A, tick the box for one piece.';
     } catch (e) {
       this.printerIs(text(e));
       await this.log('error', 'PRINT_FAILED', text(e), { test: true, connection: config.connection.type });

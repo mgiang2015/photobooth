@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION, DEMO } from '../shared/config';
-import { methodOf, PRINT_METHODS, type PrinterProfile } from '../shared/escpos';
+import { isOnePiece, methodOf, SLICE_BYTES, PRINT_METHODS, type PrinterProfile } from '../shared/escpos';
 import { DEFAULT_PIN } from '../shared/types';
 import { engine } from './engine';
 import { useEngine } from './hooks';
@@ -105,6 +105,9 @@ function Tools({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Every half millimetre, up to 4 mm each way. */
+const SHIFTS = Array.from({ length: 17 }, (_, i) => i / 2 - 4);
+
 function PrinterSetup({ config }: { config: LocalConfig }) {
   const [found, setFound] = useState<{ address: string; name: string }[] | null>(null);
   const [note, setNote] = useState('');
@@ -152,14 +155,22 @@ function PrinterSetup({ config }: { config: LocalConfig }) {
             <option value={384}>384 dots (58 mm paper)</option>
           </select>
         </label>
+        <label>Centre the print
+          <select value={p.shiftMm ?? 0} onChange={(e) => profile({ shiftMm: Number(e.target.value) })}>
+            {SHIFTS.map((mm) => <option key={mm} value={mm}>{mm === 0 ? 'Not moved' : `${Math.abs(mm)} mm to the ${mm < 0 ? 'left' : 'right'}`}</option>)}
+          </select>
+        </label>
         <label>Print method
-          <select value={methodOf(p).letter} onChange={(e) => {
+          <select value={methodOf(p).letter} disabled={isOnePiece(p)} onChange={(e) => {
             const { imageCommand, sliceBytes } = PRINT_METHODS.find((m) => m.letter === e.target.value)!;
             profile({ imageCommand, sliceBytes });
           }}>
-            {PRINT_METHODS.map((m) => <option key={m.letter} value={m.letter}>{m.letter}: {m.label}</option>)}
+            {PRINT_METHODS.slice(1).map((m) => <option key={m.letter} value={m.letter}>{m.letter}: {m.label}</option>)}
           </select>
         </label>
+        <label className="row"><input type="checkbox" checked={isOnePiece(p)} onChange={(e) => profile({
+          onePiece: e.target.checked, sliceBytes: p.sliceBytes === SLICE_BYTES.whole ? undefined : p.sliceBytes,
+        })} />Send the whole strip in one piece</label>
         <label className="row"><input type="checkbox" checked={p.cut} onChange={(e) => profile({ cut: e.target.checked })} />Cut the paper after each strip</label>
       </div>
       {(c.type === 'usb' || c.type === 'bluetooth') && (
