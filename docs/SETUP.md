@@ -115,6 +115,8 @@ To build it yourself instead, install Android Studio, create `.env.local` from `
 
 This stops guests from leaving the app, and starts the booth by itself after a restart.
 
+A simpler way without a computer is Android's app pinning: see "Keep guests in the app" in the [admin guide](ADMIN_GUIDE.md#keep-guests-in-the-app). It is weaker, and staff must pin the app again after every restart.
+
 1. On the tablet, remove every account under **Settings > Accounts**, including Google. Android refuses the next step otherwise.
 2. Switch on **Developer options** (tap the build number 7 times) and **USB debugging**, and connect the tablet to a computer with [adb](https://developer.android.com/tools/adb).
 3. Run:

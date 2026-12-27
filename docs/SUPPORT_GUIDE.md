@@ -166,6 +166,8 @@ The picture's shape is too far from the screen's, or a blue box lies in the part
 
 ### The tablet is locked, or not locked
 
+These points are about the full lock from part 6 of the setup guide. A tablet that uses app pinning instead is described in the [admin guide](ADMIN_GUIDE.md#keep-guests-in-the-app).
+
 - **Unlock for a while:** staff panel > **Unlock tablet**. Restarting the app locks it again.
 - **Remove the lock for good:** staff panel > **Remove lock for good**, twice. This is needed before the app can be uninstalled.
 - **"Screen lock: Off" in Booths:** the device-owner step was never done, or the app was reinstalled. Do part 6 of the setup guide again.

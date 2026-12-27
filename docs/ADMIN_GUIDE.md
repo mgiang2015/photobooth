@@ -124,12 +124,42 @@ After changing darkness or contrast, wait 15 seconds and send a **Test print** f
 2. In **Booths**, check that the booth says **Online**, the printer shows no problem and nothing is in red.
 3. Click **Test print** and **Test camera**.
 4. Take one full session yourself and scan the QR code.
+5. Pin the app, so that guests cannot leave it: see below.
 
 **During the event**
 
 Look at **Booths** now and then. Anything that needs attention is in red.
 
 **The staff panel on the tablet** works even without internet. On the home page, hold the **top left corner** for 3 seconds and enter the PIN. From there you can test the printer and camera, reprint the last strip and restart the app.
+
+### Keep guests in the app
+
+Android can pin one app to the screen. Guests then cannot switch to another app or open the settings. Menu names differ between tablets and Android versions. If you cannot find one, type "pin" into the search box at the top of the tablet's Settings.
+
+**Set up once**
+
+1. In the tablet's **Settings**, set a screen lock password or PIN. Use another number than the booth's staff PIN, and do not share it with guests.
+2. In **Settings**, search for "pin" and open **App pinning** (also called **Screen pinning**). Switch it on.
+3. If there is an option to ask for the PIN or password before unpinning, switch it on. Without it, anyone who knows the gesture can leave the app.
+4. In the admin site under **Settings**, change the staff PIN if it is still 2468.
+
+**Pin the app, before each event**
+
+1. Set up the printer and camera, take a test session, and go back to the booth's home page.
+2. Open the recent apps: swipe up from the bottom edge to the middle of the screen and hold. The first swipe may only bring back the navigation bar, so swipe again. With buttons at the bottom, tap the recent apps button.
+3. Tap the photobooth's icon above its picture, or the menu with the dots beside it, and tap **Pin**.
+4. Try to leave the app yourself, to be sure that it asks for the password.
+
+**Unpin it**
+
+Swipe up from the bottom edge and hold. With buttons at the bottom, hold **Back** and **Recent apps** together. Then enter the tablet's password.
+
+**Good to know**
+
+- **Pin the app again after every restart of the tablet.** Pinning ends when it switches off.
+- Pinning does not block the power and volume buttons. Cover them with the stand if you can.
+- Unpin before you install a new version of the app.
+- For a stronger lock that also returns after a restart, ask your support engineer for part 6 of the setup guide. It needs a computer once.
 
 ## When something goes wrong
 
@@ -143,6 +173,7 @@ Look at **Booths** now and then. Anything that needs attention is in red.
 | The booth says **Offline** | Check the tablet's Wi-Fi. Guests can keep taking and printing photos meanwhile |
 | A new template does not appear | Check that **Show in the booth** is ticked and that the booth is online |
 | "No templates yet" on the tablet | Switch on at least one template |
+| Guests can leave the app | It is not pinned, for example after a restart. See "Keep guests in the app" |
 | You forgot the PIN | It is shown in the admin site under Settings |
 
 **Never uninstall the app or clear its data while photos are waiting to upload.** That deletes them. The number is shown in **Booths** as "Uploads waiting".
