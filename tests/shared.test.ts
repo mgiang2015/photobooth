@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitmapToRgba, dither, encodePrint, methodOf, PRINT_METHODS, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
+import { bitmapToRgba, dither, encodePrint, methodOf, place, placement, PRINT_METHODS, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
 import { coverCrop, detectSlots, fitPicture, keptPart, orderSlots } from '../src/shared/slots';
 
 const art = (w: number, h: number, holes: [number, number, number, number][]) => {
@@ -177,6 +177,21 @@ describe('ways without slices', () => {
     const p = { widthDots: 640, cut: true, feedLines: 4 };
     for (const m of PRINT_METHODS) expect(methodOf({ ...p, ...m }).letter).toBe(m.letter);
     expect(methodOf({ ...p, imageCommand: 'graphics' }).letter).toBe('E');
+  });
+});
+
+describe('centring', () => {
+  const p: PrinterProfile = { widthDots: 640, imageCommand: 'raster', cut: true, feedLines: 4 };
+  it.each([[-1.5, 0, 616], [1.5, 24, 640], [0, 0, 640]])('moves the print %f mm and keeps all of it', (shiftMm, from, to) => {
+    const profile = { ...p, shiftMm };
+    const { width } = placement(profile);
+    const rowBytes = Math.ceil(width / 8);
+    const full = { width, height: 2, data: new Uint8Array(rowBytes * 2) };
+    for (let y = 0; y < 2; y++) for (let x = 0; x < width; x++) full.data[y * rowBytes + (x >> 3)] |= 0x80 >> (x & 7);
+    const b = place(full, profile);
+    const black = Array.from({ length: 640 }, (_, x) => x).filter((x) => b.data[80 + (x >> 3)] & (0x80 >> (x & 7)));
+    expect([b.width, black[0], black.at(-1)! + 1, black.length]).toEqual([640, from, to, to - from]);
+    expect((from + to) / 2 - 320).toBe(shiftMm * 8); // its middle moved by exactly that much
   });
 });
 

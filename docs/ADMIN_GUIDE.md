@@ -164,6 +164,32 @@ Swipe up from the bottom edge and hold. With buttons at the bottom, hold **Back*
 - Unpin before you install a new version of the app.
 - For a stronger lock that also returns after a restart, ask your support engineer for part 6 of the setup guide. It needs a computer once.
 
+## Upgrade the tablet app
+
+Only the app on the tablet needs this. The admin site and the guests' download page upgrade by themselves. It takes about 5 minutes. Do it a day or more before an event, not on the day.
+
+**Do not uninstall the old app.** The new version installs over it and keeps the booth's sign-in, the printer settings and photos that are waiting to upload.
+
+1. On the tablet, unpin the app if it is pinned (see "Keep guests in the app"). If your tablet uses the full lock, open the staff panel and tap **Unlock tablet**.
+2. In the staff panel, note the **App version**, and check that **Uploads waiting** is 0. If it is not, connect to Wi-Fi and tap **Sync now**.
+3. Open the tablet's browser and go to this address. Save it as a bookmark for next time:
+
+   **https://github.com/mgiang2015/photobooth/releases/latest/download/photobooth.apk**
+
+4. The browser downloads **photobooth.apk**. If it warns about this type of file, choose to keep it.
+5. Open the downloaded file. The first time, Android asks to allow installing apps from the browser: tap **Settings**, switch it on and go back. If Android offers to scan the app, let it.
+6. Tap **Update**, wait until it is done, and tap **Open**.
+7. In the staff panel, check that the **App version** has changed and the printer is still set.
+8. Tap **Test print** and **Test camera**, take one full session and scan the QR code.
+9. Pin the app again.
+
+| What you see | What to do |
+| --- | --- |
+| "App not installed", or a message about a conflict | Stop, and **do not uninstall**. Send your support engineer a photo of the message |
+| Android asks to **Install** instead of **Update** | The app is not on this tablet yet. After installing, sign in and set the printer: ask your support engineer |
+| The app version is still the old one | You opened an older download. Delete the old photobooth files under Downloads, and start again at step 3 |
+| Something does not work after the upgrade | Restart the tablet. If that does not help, contact support |
+
 ## When something goes wrong
 
 | What you see | What to do |

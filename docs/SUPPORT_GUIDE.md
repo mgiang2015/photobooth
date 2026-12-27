@@ -91,6 +91,7 @@ First press **Test print** in the staff panel.
 | Pages of random letters | The printer does not understand the picture command | Press **Compare print methods** in the staff panel and choose a letter that prints well. If none does, the printer does not support ESC/POS graphics and cannot be used |
 | The right side is cut off, or the picture is broken into stripes | Print width set too wide for this printer | Choose a smaller width: 640, 576, 512, 420, then 384 dots. The picture is scaled down to fit |
 | Slices are missing at regular distances, so faces and letters look cut and pushed together | The printer keeps only part of each picture command. App versions up to 0.5.1 sent more than some printers can hold | Update the app to 0.5.3 or later. If it still happens, choose another **Print method**: E or C, then H or G |
+| One side margin is wider than the other, though the template is even | The paper does not lie in the middle of the print head | Print a strip and measure the blank margin on both sides in mm. Set Staff panel > Printer > **Centre the print** to half the difference, towards the wider side. For example, 9 mm left and 6 mm right: 1.5 mm to the left. The print gets a little smaller, so that nothing is cut off |
 | Faint light lines across the strip at regular distances, with nothing missing | The printer pauses between slices of the picture | Press **Compare print methods** in the staff panel, then choose the letter with the smoothest greys and an unbroken slanted line under **Print method**. Print a full strip to confirm: method A can fail on a long picture. If every letter shows lines and the printer uses Bluetooth, use a USB cable, because Bluetooth may be too slow to keep the paper moving |
 | A wide empty margin on the right | Print width set too narrow | Choose a larger width. 945 is right for 80 mm at 300 dpi |
 | Faces too dark or washed out | Tone | Admin site > Settings: Darkness in steps of 10, then Contrast |
@@ -241,7 +242,7 @@ In the demo, open the browser console on the booth and type `__printerFault = 'T
 
 | Task | How |
 | --- | --- |
-| Release a new version | Raise `version` in `package.json`, push to `main`, download the APK from GitHub Actions and install it over the old one. Waiting photos are kept. Unlock the tablet first |
+| Release a new version | Raise `version` in `package.json` and push to `main`. When the tests pass and a signing key is set, GitHub Actions puts the APK under **Releases**. Then follow "Upgrade the tablet app" in the [admin guide](ADMIN_GUIDE.md#upgrade-the-tablet-app). Waiting photos are kept |
 | "App not installed" during an update | The new APK has a different signing key. Wait for uploads to reach 0, remove the lock, uninstall and set up again. Then add a signing key (setup guide, part 3) |
 | Add a tablet | Create a booth account, give it the `booth` role, install the app and sign in |
 | Add or remove an admin | Create or delete the user in Supabase, and use `set_role` for a new one |
