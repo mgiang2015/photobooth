@@ -105,6 +105,9 @@ function Tools({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** Every half millimetre, up to 4 mm each way. */
+const SHIFTS = Array.from({ length: 17 }, (_, i) => i / 2 - 4);
+
 function PrinterSetup({ config }: { config: LocalConfig }) {
   const [found, setFound] = useState<{ address: string; name: string }[] | null>(null);
   const [note, setNote] = useState('');
@@ -150,6 +153,11 @@ function PrinterSetup({ config }: { config: LocalConfig }) {
             <option value={512}>512 dots (64 mm, 203 dpi)</option>
             <option value={420}>420 dots (58 mm paper)</option>
             <option value={384}>384 dots (58 mm paper)</option>
+          </select>
+        </label>
+        <label>Centre the print
+          <select value={p.shiftMm ?? 0} onChange={(e) => profile({ shiftMm: Number(e.target.value) })}>
+            {SHIFTS.map((mm) => <option key={mm} value={mm}>{mm === 0 ? 'Not moved' : `${Math.abs(mm)} mm to the ${mm < 0 ? 'left' : 'right'}`}</option>)}
           </select>
         </label>
         <label>Print method

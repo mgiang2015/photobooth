@@ -10,6 +10,8 @@ export interface PrinterProfile {
   imageCommand: 'raster' | 'graphics' | 'columns';
   /** Most picture bytes in one command, see SLICE_BYTES. Not used for columns. Missing in settings saved before 0.5.3. */
   sliceBytes?: number;
+  /** Moves the print to centre it on the paper: below 0 to the left, above 0 to the right. */
+  shiftMm?: number;
   cut: boolean;
   feedLines: number;
 }
@@ -19,6 +21,27 @@ export interface Bitmap {
   height: number;
   /** One bit per dot, 1 = black, rows padded to whole bytes. */
   data: Uint8Array;
+}
+
+/**
+ * Where the picture goes on the print head's dots. Paper often does not lie in the middle of the head.
+ * The picture gets narrower by what it moves on both sides, so its margins are equal and nothing is cut off.
+ */
+export function placement({ widthDots, shiftMm = 0 }: PrinterProfile) {
+  const shift = Math.round(shiftMm * (widthDots >= 900 ? 300 / 25.4 : 8)); // 203 dpi is 8 dots per mm
+  return { width: widthDots - 2 * Math.abs(shift), left: Math.max(0, 2 * shift) };
+}
+
+/** Widens a picture to the whole print head, with blank paper beside it. */
+export function place(b: Bitmap, profile: PrinterProfile): Bitmap {
+  const { left } = placement(profile);
+  if (b.width === profile.widthDots) return b;
+  const from = Math.ceil(b.width / 8), to = Math.ceil(profile.widthDots / 8);
+  const data = new Uint8Array(to * b.height);
+  for (let y = 0; y < b.height; y++)
+    for (let x = 0; x < b.width; x++)
+      if (b.data[y * from + (x >> 3)] & (0x80 >> (x & 7))) data[y * to + ((x + left) >> 3)] |= 0x80 >> ((x + left) & 7);
+  return { width: profile.widthDots, height: b.height, data };
 }
 
 export interface Tone { darkness: number; contrast: number }
