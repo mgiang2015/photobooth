@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Settings } from '../shared/types';
+import type { CameraSide, Settings } from '../shared/types';
 import { useAction, useCloud, useLoad } from './ui';
 
 type NumberKey = { [K in keyof Settings]: Settings[K] extends number ? K : never }[keyof Settings];
@@ -45,6 +45,15 @@ export function SettingsPage() {
         {num('countdownSeconds', 'Countdown (seconds)', 'Before each photo.', 1, 10)}
         {num('idleSeconds', 'Start over after (seconds)', 'When nobody touches the screen.', 20, 600)}
         {num('finishSeconds', 'Show the QR code for (seconds)', 'Before the booth returns to the home page.', 15, 600)}
+        <label className="f">Camera position on the tablet<small>A "Look here" arrow points there before each photo.</small>
+          <select value={s.cameraSide} onChange={(e) => setS({ ...s, cameraSide: e.target.value as CameraSide })}>
+            <option value="right">Middle of the right side</option>
+            <option value="left">Middle of the left side</option>
+            <option value="top">Middle of the top</option>
+            <option value="bottom">Middle of the bottom</option>
+            <option value="none">Do not show the arrow</option>
+          </select>
+        </label>
         {flag('mirrorPhotos', 'Mirror the photos (writing on clothes reads backwards)')}
       </div></div>
       <div className="card"><h2 style={{ marginBottom: 16 }}>Printing</h2><div className="form">
