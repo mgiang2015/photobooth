@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import jsQR from 'jsqr';
+import { execFileSync } from 'node:child_process';
 
 /** Rebuilds the printed picture from the bytes sent to the simulated printer. */
 async function printed(page: Page, index: number) {
@@ -394,4 +395,46 @@ test('admin runs a remote test, reprints and deletes', async ({ page, context })
   await printed(booth, 2);
   await page.bringToFront();
   await expect(page.getByText(/Done: Test strip sent/)).toBeVisible({ timeout: 15_000 });
+});
+
+test('an event is shared as a link and as a zip file', async ({ page, context }) => {
+  await page.goto('/booth');
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: 'Tap to start' }).click();
+    await page.getByRole('button', { name: /Double take/ }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+    await keepPhotos(page, 2);
+    await page.getByRole('button', { name: 'Print it' }).click({ timeout: 20_000 });
+    await expect(page.getByText('on its way out')).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: /^Done/ }).click();
+  }
+
+  await page.goto('/admin/photos');
+  const share = page.getByRole('region', { name: 'Share an event' });
+  await expect(share.getByText('2 strips in this time.')).toBeVisible();
+  const saved = page.waitForEvent('download');
+  await share.getByLabel('Name').fill('Launch party');
+  await share.getByRole('button', { name: 'Download strips and single photos' }).click();
+  expect((await saved).suggestedFilename()).toBe('Launch party.zip');
+  await expect(share.getByText('6 pictures saved in one zip file.')).toBeVisible();
+
+  await share.getByRole('button', { name: 'Create link' }).click();
+  const guest = await context.newPage();
+  await guest.goto((await share.getByRole('link', { name: 'Open' }).getAttribute('href'))!);
+  await expect(guest.getByRole('heading', { name: 'Launch party' })).toBeVisible();
+  await expect(guest.locator('.grid img')).toHaveCount(2);
+  await guest.getByRole('button', { name: 'Open strip 1' }).click();
+  await expect(guest.locator('dialog figure img')).toHaveCount(3);
+  await guest.getByRole('button', { name: 'Close' }).click();
+  const zip = guest.waitForEvent('download');
+  await guest.getByRole('button', { name: 'Download all strips' }).click();
+  const names = execFileSync('unzip', ['-Z1', await (await zip).path()]).toString().trim().split('\n');
+  expect(names).toHaveLength(2);
+  expect(names[0]).toMatch(/^0001_\d{4}-\d\d-\d\d_\d\d-\d\d_strip\.jpg$/);
+
+  await share.getByRole('button', { name: 'Switch off' }).click();
+  await share.getByRole('button', { name: 'Switch off this link' }).click();
+  await expect(share.getByText('The link no longer works')).toBeVisible();
+  await guest.reload();
+  await expect(guest.getByText('This link does not work')).toBeVisible();
 });

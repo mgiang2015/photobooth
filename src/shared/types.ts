@@ -81,6 +81,16 @@ export interface Session {
   photoPaths: string[];
 }
 
+/** One link for all photos taken between two moments. */
+export interface Album { id: string; token: string; name: string; startsAt: string; endsAt: string }
+
+/** One guest's strip and photos, as links that work for an hour. */
+export interface Shot { createdAt: string; expiresAt: string; strip: string; photos: string[] }
+
+export type AlbumResult =
+  | { status: 'expired' | 'invalid' | 'error' }
+  | { status: 'ready'; name: string; total: number; more: boolean; shots: Shot[] };
+
 export type Level = 'info' | 'warn' | 'error';
 
 export interface BoothEvent {

@@ -8,7 +8,7 @@ How the photobooth works, how to find out what is wrong, and how to fix it. For 
 | --- | --- | --- |
 | Tablet app | The web app inside an Android shell (Capacitor). Works without internet | `src/booth`, `android/` |
 | Admin site and guest page | The same web app on Cloudflare Workers | `src/admin`, `src/download` |
-| Server | Supabase: database, two private file stores, two functions | `supabase/` |
+| Server | Supabase: database, two private file stores, three functions | `supabase/` |
 | Printer | ESC/POS receipt printer. The app builds the print data, native code only carries it | `src/shared/escpos.ts`, `ThermalPrinterPlugin.java` |
 
 What happens in a session:
@@ -135,6 +135,15 @@ If "hello" prints, the printer is fine: check that the tablet is on the same net
 3. If the guest page says "Cannot reach your photos", look at **Supabase > Edge Functions > download > Logs**. A missing function means `npx supabase functions deploy download`.
 4. If the QR code opens the wrong address, `VITE_PUBLIC_URL` was wrong when the APK was built.
 5. "These photos are gone" means that the link expired or an admin deleted them. They cannot be recovered.
+
+### The link to a whole event does not work
+
+1. The admin site says that links need a server update, or the page says "Cannot reach the photos" while guest pages work: run "Update the server" in the [setup guide](SETUP.md#update-the-server).
+2. "This link does not work" means that it was not copied completely, or an admin switched it off. Make a new one.
+3. Photos are missing: compare the times under **Shared event** with when the photos were taken, and check in **Booths** that no uploads are waiting.
+4. Still "Cannot reach the photos": look at **Supabase > Edge Functions > album > Logs**.
+
+The page shows full-size pictures, so a link sent to many guests uses much more of the Supabase plan's monthly transfer than single QR codes. Check **Usage** in the Supabase dashboard after a large event.
 
 ### Templates or backgrounds do not change
 

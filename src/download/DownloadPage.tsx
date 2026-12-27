@@ -45,7 +45,7 @@ export default function DownloadPage() {
   return <main className="dl"><h1>{says[0]}</h1><p role="status">{says[1]}</p></main>;
 }
 
-function Item({ url, name, label, big }: { url: string; name: string; label: string; big?: boolean }) {
+export function Item({ url, name, label, big }: { url: string; name: string; label: string; big?: boolean }) {
   const [note, setNote] = useState('');
   // The share sheet is the only way to put a picture into the iPhone photo library from a page.
   const save = async () => {

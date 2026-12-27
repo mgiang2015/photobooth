@@ -21,7 +21,7 @@ The app runs in **demo mode** when no server is configured. Everything stays on 
    npx supabase login
    npx supabase link --project-ref YOUR-PROJECT-REF
    npx supabase db push --remote
-   npx supabase functions deploy download cleanup
+   npx supabase functions deploy download cleanup album
    ```
 
    The project ref is the part before `.supabase.co` in the project's address. `--remote` sends the database changes to that project. Without it, the command looks for a database on your own computer and stops with "connection refused". It may ask for the database password you chose when you created the project.
@@ -51,6 +51,20 @@ The app runs in **demo mode** when no server is configured. Everything stays on 
    ```
 
    The time is in UTC. Cleanup also runs each time an admin opens the admin site.
+
+### Update the server
+
+The website updates itself after every push to `main`, but the server does not. When a new version changes the server, run these in an up-to-date copy of this repository (`git pull` first). Running them again does no harm:
+
+```
+npm install
+npx supabase login
+npx supabase link --project-ref YOUR-PROJECT-REF
+npx supabase db push --remote
+npx supabase functions deploy download cleanup album
+```
+
+Links to a whole event (**Photos > Share an event**) need this once on servers set up before 28 December 2026.
 
 Supabase's free plan pauses a project after a week without activity. Move to the paid plan before a real event.
 

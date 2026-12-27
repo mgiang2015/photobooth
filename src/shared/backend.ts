@@ -1,6 +1,6 @@
 import { DEMO } from './config';
 import type {
-  Booth, BoothEvent, BoothStatus, Command, CommandKind, DownloadResult, PrintStatus, Session, Settings, Template,
+  Album, AlbumResult, Booth, BoothEvent, BoothStatus, Command, CommandKind, DownloadResult, PrintStatus, Session, Settings, Template,
 } from './types';
 
 export type Role = 'admin' | 'booth';
@@ -35,8 +35,13 @@ export interface Backend {
   listBooths(): Promise<Booth[]>;
   renameBooth(id: string, name: string): Promise<void>;
   listSessions(before?: string): Promise<Session[]>;
+  /** Every session that still has its photos, oldest first. */
+  allSessions(): Promise<Session[]>;
   photoUrls(paths: string[]): Promise<string[]>;
   deleteSession(s: Session): Promise<void>;
+  listAlbums(): Promise<Album[]>;
+  addAlbum(a: Omit<Album, 'id' | 'token'>): Promise<Album>;
+  deleteAlbum(id: string): Promise<void>;
   listEvents(filter: { boothId?: string; problemsOnly?: boolean }): Promise<BoothEvent[]>;
   sendCommand(boothId: string, kind: CommandKind, payload?: Command['payload']): Promise<void>;
   listCommands(boothId: string): Promise<Command[]>;
@@ -44,9 +49,14 @@ export interface Backend {
 
   // Guests
   download(token: string): Promise<DownloadResult>;
+  album(token: string, page: number): Promise<AlbumResult>;
 }
 
 export const PAGE_SIZE = 24;
+
+/** 24 characters that cannot be guessed. */
+export const newToken = () =>
+  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
 
 export const EXTENSIONS: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'video/mp4': 'mp4', 'video/webm': 'webm' };
 

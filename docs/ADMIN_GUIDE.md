@@ -96,6 +96,28 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - **Reprint** prints the strip again. It works for the last 50 sessions on that tablet.
 - **Delete** removes the photos everywhere and closes the guest's link. Use it when a guest asks. It cannot be undone.
 
+### Share all photos of an event
+
+At the top of **Photos**, **Share an event** gives you every photo of an event in one go. **From** and **Until** start at your latest event. Check the number of strips below them, and change the times if it looks wrong.
+
+**As a link**
+
+1. Type a name, such as "Anna and Ben's wedding". People see it at the top of the page.
+2. Click **Create link**, then **Copy link**, and send it to the organiser or the guests. They need no account.
+3. They can look through the strips, save single ones or download everything.
+
+Anyone with the link can see **every** guest's photos, and can pass the link on. Ask the organiser before you send it to all guests. **Switch off** closes the link and keeps the photos. A photo you delete also disappears from the link. If you make the link during the event, new photos join it until the time under **Until**.
+
+**In Dropbox, Google Photos or another service**
+
+1. Click **Download strips**, or **Download strips and single photos**. Use a computer and keep the page open until it says how many pictures were saved. A large event comes as several zip files. If the browser asks to allow several downloads, allow it.
+2. Unzip the file: double-click it on a Mac, or right-click it and choose **Extract All** on Windows.
+3. Drag the folder into Dropbox or Google Photos, and share it from there.
+
+The link stops working when the photos are deleted, normally after 30 days. A copy in Dropbox or Google Photos stays, so make one if the organiser wants to keep everything.
+
+### When photos are deleted
+
 Photos are deleted automatically after 30 days. You can change that under Settings, for photos taken from then on.
 
 ## Settings
