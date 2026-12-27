@@ -321,9 +321,9 @@ test('staff panel needs the PIN and runs the tests', async ({ page }) => {
   await page.getByRole('button', { name: 'Test camera' }).click();
   await expect(page.locator('.note', { hasText: 'Camera works' })).toBeVisible();
 
-  // The slice size set here must reach the print data: byte 6 of the first picture command is its row count.
+  // The method set here must reach the print data: byte 6 of the first picture command is its row count.
   await page.getByLabel('Print width').selectOption('640');
-  await page.getByLabel('Picture slices').selectOption('7680');
+  await page.getByLabel('Print method').selectOption('B');
   await page.evaluate(() => { window.__printed = []; });
   await page.getByRole('button', { name: 'Test print' }).click();
   await expect.poll(() => page.evaluate(() => {
@@ -332,6 +332,11 @@ test('staff panel needs the PIN and runs the tests', async ({ page }) => {
     const at = b.findIndex((v, k) => v === 0x1d && b[k + 1] === 0x76);
     return b[at + 6];
   })).toBe(96);
+
+  await page.evaluate(() => { window.__printed = []; });
+  await page.getByRole('button', { name: 'Compare print methods' }).click();
+  await expect(page.getByText('Comparison sheet sent')).toBeVisible();
+  expect(await page.evaluate(() => window.__printed!.length)).toBe(1); // one sheet, cut once
 });
 
 test('admin runs a remote test, reprints and deletes', async ({ page, context }) => {

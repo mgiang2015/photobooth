@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitmapToRgba, dither, encodePrint, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
+import { bitmapToRgba, dither, encodePrint, methodOf, PRINT_METHODS, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
 import { coverCrop, detectSlots, fitPicture, keptPart, orderSlots } from '../src/shared/slots';
 
 const art = (w: number, h: number, holes: [number, number, number, number][]) => {
@@ -71,7 +71,7 @@ describe('dither', () => {
 const PRINTER_KEEPS = 8192;
 
 /** Minimal printer: reads the byte stream back into rows, or throws on anything unexpected. */
-function parse(bytes: Uint8Array) {
+function parse(bytes: Uint8Array, keeps = PRINTER_KEEPS) {
   const rows: Uint8Array[] = [];
   let cuts = 0, i = 0, stored: Uint8Array[] = [];
   const take = (n: number) => bytes.subarray(i, (i += n));
@@ -79,13 +79,26 @@ function parse(bytes: Uint8Array) {
     const [a, b] = take(2);
     if (a === 0x1b && b === 0x40) continue;
     if (a === 0x1b && (b === 0x61 || b === 0x64)) { take(1); continue; }
+    if (a === 0x1b && b === 0x33) { expect(take(1)[0]).toBe(24); continue; }
+    if (a === 0x1b && b === 0x32) continue;
+    if (a === 0x1b && b === 0x2a) {
+      const [, nl, nh] = take(3);
+      const w = nl + nh * 256, cols = take(w * 3);
+      expect(take(1)[0]).toBe(0x0a);
+      for (let r = 0; r < 24; r++) {
+        const row = new Uint8Array(Math.ceil(w / 8));
+        for (let x = 0; x < w; x++) if (cols[x * 3 + (r >> 3)] & (0x80 >> (r & 7))) row[x >> 3] |= 0x80 >> (x & 7);
+        rows.push(row);
+      }
+      continue;
+    }
     if (a === 0x1d && b === 0x56) { take(2); cuts++; continue; }
     if (a === 0x1d && b === 0x76) {
       const [, , xl, xh, yl, yh] = take(6);
       const w = xl + xh * 256;
       for (let r = 0; r < yl + yh * 256; r++) {
         const row = take(w);
-        if ((r + 1) * w <= PRINTER_KEEPS) rows.push(row);
+        if ((r + 1) * w <= keeps) rows.push(row);
       }
       continue;
     }
@@ -136,13 +149,34 @@ describe('encodePrint', () => {
   ] as const)('%s at %i dots: a printer with a small buffer loses no rows', (imageCommand, width) => {
     const rowBytes = Math.ceil(width / 8);
     const bmp = { width, height: 1003, data: Uint8Array.from({ length: rowBytes * 1003 }, (_, i) => (i * 31 + (i >> 8)) & 255) };
-    for (const sliceBytes of [undefined, ...Object.values(SLICE_BYTES)]) {
+    for (const sliceBytes of [undefined, SLICE_BYTES.small, SLICE_BYTES.normal, SLICE_BYTES.large]) {
       const p: PrinterProfile = { widthDots: width, imageCommand, sliceBytes, cut: true, feedLines: 4 };
       const { rows, cuts } = parse(encodePrint(bmp, p, 2));
       expect(cuts).toBe(2);
       expect(rows).toHaveLength(2006);
       expect(Buffer.concat(rows.slice(1003)).equals(Buffer.from(bmp.data))).toBe(true);
     }
+  });
+});
+
+describe('ways without slices', () => {
+  const bmp = (height: number) => ({ width: 640, height, data: Uint8Array.from({ length: 80 * height }, (_, i) => (i * 31 + (i >> 8)) & 255) });
+  it('one piece is a single command for a whole strip', () => {
+    const strip = bmp(1920);
+    const bytes = encodePrint(strip, { widthDots: 640, imageCommand: 'raster', sliceBytes: SLICE_BYTES.whole, cut: true, feedLines: 4 });
+    expect(bytes.length).toBe(2 + 3 + 8 + 80 * 1920 + 3 + 4);
+    expect(Buffer.concat(parse(bytes, Infinity).rows).equals(Buffer.from(strip.data))).toBe(true);
+  });
+  it('line by line prints the same picture', () => {
+    const strip = bmp(1000);
+    const { rows } = parse(encodePrint(strip, { widthDots: 640, imageCommand: 'columns', cut: true, feedLines: 4 }));
+    expect(Buffer.concat(rows.slice(0, 1000)).equals(Buffer.from(strip.data))).toBe(true);
+    expect(rows.slice(1000).every((r) => r.every((v) => v === 0))).toBe(true);
+  });
+  it('finds the method of saved settings, also older ones', () => {
+    const p = { widthDots: 640, cut: true, feedLines: 4 };
+    for (const m of PRINT_METHODS) expect(methodOf({ ...p, ...m }).letter).toBe(m.letter);
+    expect(methodOf({ ...p, imageCommand: 'graphics' }).letter).toBe('E');
   });
 });
 

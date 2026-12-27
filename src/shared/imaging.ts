@@ -140,6 +140,31 @@ export function samplePhoto(i: number, w = 960, h = 720) {
 }
 
 /** Strip printed by "Test print": edges, greys, a face, fine text. */
+/** One sample for the comparison sheet. The slanted line shows missing rows, the greys show faint lines. */
+export function methodSample(widthDots: number, letter: string, label: string) {
+  const w = widthDots, h = Math.round(w * 0.45);
+  const { el, ctx } = canvas(w, h);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = ctx.strokeStyle = '#000';
+  ctx.font = `800 ${w * 0.2}px "Bricolage Grotesque Variable", sans-serif`;
+  ctx.fillText(letter, w * 0.03, w * 0.2);
+  ctx.font = `500 ${w / 34}px "DM Mono", monospace`;
+  label.split(', ').forEach((l, i) => ctx.fillText(l, w * 0.03, w * (0.27 + i * 0.045)));
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.3, 0);
+  ctx.lineTo(w * 0.42, h);
+  ctx.stroke();
+  ctx.drawImage(samplePhoto(0), w * 0.45, 0, w * 0.35, h);
+  ctx.fillStyle = '#777';
+  ctx.fillRect(w * 0.82, 0, w * 0.08, h);
+  ctx.fillStyle = '#000';
+  ctx.fillRect(w * 0.9, 0, w * 0.1, h);
+  ctx.fillRect(0, h - 4, w, 4);
+  return el;
+}
+
 export function testStrip(widthDots: number, lines: string[]) {
   const { el, ctx } = canvas(widthDots, widthDots * 1.25);
   const w = widthDots;

@@ -1,12 +1,12 @@
 import { getBackend, type Backend, type Role } from '../shared/backend';
 import { APP_VERSION, DEMO, downloadUrl } from '../shared/config';
-import { compose, renderPrint, samplePhoto, testStrip, toBlob } from '../shared/imaging';
-import { dither, type Bitmap } from '../shared/escpos';
+import { compose, methodSample, renderPrint, samplePhoto, testStrip, toBlob } from '../shared/imaging';
+import { dither, type Bitmap, type PrintMethod } from '../shared/escpos';
 import { hasStripSize, STRIP_HEIGHT, STRIP_WIDTH } from '../shared/slots';
 import { DEFAULT_SETTINGS, mergeSettings, type BoothStatus, type Command, type Level, type PageKey, type PrintStatus, type Session, type Settings, type Template } from '../shared/types';
 import { cameraProblem, testCamera } from './camera';
 import { isNative, NativeKiosk } from './native';
-import { checkPrinter, print } from './printer';
+import { checkPrinter, print, printComparison } from './printer';
 import { DEFAULT_CONFIG, store, type LocalConfig, type LocalSession } from './store';
 
 const SYNC_MS = 15_000;
@@ -329,6 +329,23 @@ export class Engine {
   cameraIs(problem: string | null, message = '') {
     this.set({ camera: { state: problem ? 'error' : 'ok', message: problem ?? message } });
     if (problem) void this.log('error', 'CAMERA_FAILED', problem);
+  }
+
+  async comparePrintMethods(): Promise<string> {
+    const { config, settings } = this.state;
+    const sample = (m: PrintMethod) => {
+      const el = methodSample(config.profile.widthDots, m.letter, m.label);
+      return dither(el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data, el.width, el.height, settings);
+    };
+    try {
+      await printComparison(config, sample);
+      this.printerIs(null);
+      return 'Comparison sheet sent. Pick the letter that looks best under Print method.';
+    } catch (e) {
+      this.printerIs(text(e));
+      await this.log('error', 'PRINT_FAILED', text(e), { test: true, connection: config.connection.type });
+      throw e;
+    }
   }
 
   async testCamera(): Promise<string> {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION, DEMO } from '../shared/config';
-import { SLICE_BYTES, type PrinterProfile } from '../shared/escpos';
+import { methodOf, PRINT_METHODS, type PrinterProfile } from '../shared/escpos';
 import { DEFAULT_PIN } from '../shared/types';
 import { engine } from './engine';
 import { useEngine } from './hooks';
@@ -77,6 +77,7 @@ function Tools({ onClose }: { onClose: () => void }) {
         </dl>
         <div className="acts">
           <button disabled={busy} onClick={act(async () => { await engine.testPrint(); return 'Test strip sent. Check that the border is complete and the face is clear.'; })}>Test print</button>
+          <button disabled={busy} onClick={act(() => engine.comparePrintMethods())}>Compare print methods</button>
           <button disabled={busy} onClick={act(() => engine.testCamera())}>Test camera</button>
           <button disabled={busy} onClick={act(async () => { await engine.sync(); const e = engine.state.syncError; if (e) throw new Error(e); return `Synced. ${engine.state.pendingUploads} upload(s) waiting.`; })}>Sync now</button>
           <button disabled={busy} onClick={act(async () => {
@@ -151,17 +152,12 @@ function PrinterSetup({ config }: { config: LocalConfig }) {
             <option value={384}>384 dots (58 mm paper)</option>
           </select>
         </label>
-        <label>Picture command
-          <select value={p.imageCommand} onChange={(e) => profile({ imageCommand: e.target.value as PrinterProfile['imageCommand'] })}>
-            <option value="raster">Standard (GS v 0)</option>
-            <option value="graphics">Newer Epson (GS ( L)</option>
-          </select>
-        </label>
-        <label>Picture slices
-          <select value={p.sliceBytes ?? SLICE_BYTES.normal} onChange={(e) => profile({ sliceBytes: Number(e.target.value) })}>
-            <option value={SLICE_BYTES.normal}>Normal</option>
-            <option value={SLICE_BYTES.large}>Large (fewer faint lines)</option>
-            <option value={SLICE_BYTES.small}>Small (if parts are missing)</option>
+        <label>Print method
+          <select value={methodOf(p).letter} onChange={(e) => {
+            const { imageCommand, sliceBytes } = PRINT_METHODS.find((m) => m.letter === e.target.value)!;
+            profile({ imageCommand, sliceBytes });
+          }}>
+            {PRINT_METHODS.map((m) => <option key={m.letter} value={m.letter}>{m.letter}: {m.label}</option>)}
           </select>
         </label>
         <label className="row"><input type="checkbox" checked={p.cut} onChange={(e) => profile({ cut: e.target.checked })} />Cut the paper after each strip</label>

@@ -88,10 +88,10 @@ First press **Test print** in the staff panel.
 | Result | Cause | Fix |
 | --- | --- | --- |
 | Blank paper | The roll is upside down (only one side reacts to heat), or it is not thermal paper | Scratch the paper with a fingernail: the side that turns dark must face the print head |
-| Pages of random letters | The printer does not understand the picture command | Staff panel > Printer > **Picture command**: try the other one. If both fail, the printer does not support ESC/POS graphics and cannot be used |
+| Pages of random letters | The printer does not understand the picture command | Press **Compare print methods** in the staff panel and choose a letter that prints well. If none does, the printer does not support ESC/POS graphics and cannot be used |
 | The right side is cut off, or the picture is broken into stripes | Print width set too wide for this printer | Choose a smaller width: 640, 576, 512, 420, then 384 dots. The picture is scaled down to fit |
-| Slices are missing at regular distances, so faces and letters look cut and pushed together | The printer keeps only part of each picture command. App versions up to 0.5.1 sent more than some printers can hold | Update the app to 0.5.3 or later. If it still happens, set Staff panel > Printer > **Picture slices** to Small |
-| Faint light lines across the strip at regular distances, with nothing missing | The printer pauses between slices of the picture | Set **Picture slices** to Large. If parts go missing, go back to Normal. Trying the other **Picture command** can also help |
+| Slices are missing at regular distances, so faces and letters look cut and pushed together | The printer keeps only part of each picture command. App versions up to 0.5.1 sent more than some printers can hold | Update the app to 0.5.3 or later. If it still happens, choose another **Print method**: E or C, then H or G |
+| Faint light lines across the strip at regular distances, with nothing missing | The printer pauses between slices of the picture | Press **Compare print methods** in the staff panel, then choose the letter with the smoothest greys and an unbroken slanted line under **Print method**. Print a full strip to confirm: method A can fail on a long picture. If every letter shows lines and the printer uses Bluetooth, use a USB cable, because Bluetooth may be too slow to keep the paper moving |
 | A wide empty margin on the right | Print width set too narrow | Choose a larger width. 945 is right for 80 mm at 300 dpi |
 | Faces too dark or washed out | Tone | Admin site > Settings: Darkness in steps of 10, then Contrast |
 | White lines along the paper | Dirty or worn print head | Clean it with isopropyl alcohol when cool |

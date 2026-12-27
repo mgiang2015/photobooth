@@ -1,4 +1,4 @@
-import { encodePrint, readStatus, STATUS_QUERY, type Bitmap } from '../shared/escpos';
+import { encodePrint, joinBytes, PRINT_METHODS, readStatus, STATUS_QUERY, type Bitmap, type PrintMethod } from '../shared/escpos';
 import { fromBase64, NativePrinter, toBase64 } from './native';
 import type { LocalConfig } from './store';
 
@@ -28,10 +28,20 @@ async function check({ connection: c }: LocalConfig) {
 
 export const checkPrinter = (cfg: LocalConfig) => inTurn(() => check(cfg));
 
-export const print = (cfg: LocalConfig, bitmap: Bitmap, copies: number) =>
+export const print = (cfg: LocalConfig, bitmap: Bitmap, copies: number) => send(cfg, () => encodePrint(bitmap, cfg.profile, copies));
+
+/** Prints one sample for each way of sending a picture, so staff can pick the smoothest on this printer. */
+export const printComparison = (cfg: LocalConfig, sample: (m: PrintMethod) => Bitmap) =>
+  send(cfg, () => {
+    // In one piece goes last: a printer that cannot do it may print letters after it.
+    const order = PRINT_METHODS.slice(0, 6).reverse();
+    return joinBytes(order.map((m, i) => encodePrint(sample(m), { ...cfg.profile, ...m, feedLines: i < order.length - 1 ? 1 : 4, cut: cfg.profile.cut && i === order.length - 1 })));
+  });
+
+const send = (cfg: LocalConfig, build: () => Uint8Array) =>
   inTurn(async () => {
     await check(cfg);
-    const bytes = encodePrint(bitmap, cfg.profile, copies);
+    const bytes = build();
     if (cfg.connection.type === 'simulated') {
       (window.__printed ??= []).push(bytes);
       return;

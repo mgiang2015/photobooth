@@ -3,9 +3,12 @@
 export interface PrinterProfile {
   /** Printable dots across the paper: 945 for 80 mm at 300 dpi, 576 for most 203 dpi printers. */
   widthDots: number;
-  /** 'raster' is GS v 0, understood by nearly every printer. 'graphics' is GS ( L, for newer Epson models. */
-  imageCommand: 'raster' | 'graphics';
-  /** Most picture bytes in one command. Missing in settings saved before 0.5.3. */
+  /**
+   * 'raster' is GS v 0, understood by nearly every printer. 'graphics' is GS ( L, for newer Epson models.
+   * 'columns' is ESC *, the oldest one, which sends lines of 24 dots high.
+   */
+  imageCommand: 'raster' | 'graphics' | 'columns';
+  /** Most picture bytes in one command, see SLICE_BYTES. Not used for columns. Missing in settings saved before 0.5.3. */
   sliceBytes?: number;
   cut: boolean;
   feedLines: number;
@@ -75,20 +78,67 @@ export function bitmapToRgba(b: Bitmap): Uint8ClampedArray<ArrayBuffer> {
 /**
  * The most picture bytes in one command. Cheap printers keep about 8 KB of each picture command and
  * silently drop the rest, which shows as slices missing at regular distances down the strip.
- * Smaller slices are safer, but some printers leave a faint line where one slice meets the next.
+ * Smaller slices are safer, but a printer that stops between slices leaves a faint line there.
+ * 'whole' sends the picture in one piece. Only printers that print a picture while it arrives can do that.
  */
-export const SLICE_BYTES = { small: 2048, normal: 4096, large: 7680 };
+export const SLICE_BYTES = { small: 2048, normal: 4096, large: 7680, whole: 1e9 };
+/** GS v 0 takes no more rows than this. */
+const MAX_ROWS = 2303;
+
+export type PrintMethod = Pick<PrinterProfile, 'imageCommand' | 'sliceBytes'> & { letter: string; label: string };
+
+/** The choices in the staff panel. The first six are on the comparison sheet. */
+export const PRINT_METHODS: PrintMethod[] = [
+  { letter: 'A', label: 'Standard, in one piece', imageCommand: 'raster', sliceBytes: SLICE_BYTES.whole },
+  { letter: 'B', label: 'Standard, large slices', imageCommand: 'raster', sliceBytes: SLICE_BYTES.large },
+  { letter: 'C', label: 'Standard, normal slices', imageCommand: 'raster', sliceBytes: SLICE_BYTES.normal },
+  { letter: 'D', label: 'Newer Epson, large slices', imageCommand: 'graphics', sliceBytes: SLICE_BYTES.large },
+  { letter: 'E', label: 'Newer Epson, normal slices', imageCommand: 'graphics', sliceBytes: SLICE_BYTES.normal },
+  { letter: 'F', label: 'Line by line', imageCommand: 'columns', sliceBytes: SLICE_BYTES.normal },
+  { letter: 'G', label: 'Standard, small slices', imageCommand: 'raster', sliceBytes: SLICE_BYTES.small },
+  { letter: 'H', label: 'Newer Epson, small slices', imageCommand: 'graphics', sliceBytes: SLICE_BYTES.small },
+];
+
+export const methodOf = (p: PrinterProfile) =>
+  PRINT_METHODS.find((m) => m.imageCommand === p.imageCommand && (m.imageCommand === 'columns' || m.sliceBytes === (p.sliceBytes ?? SLICE_BYTES.normal)))
+  ?? PRINT_METHODS[2];
+
+/** 24 rows as ESC * wants them: column by column, three bytes each, top dot first. */
+function columns(b: Bitmap, y: number) {
+  const rowBytes = Math.ceil(b.width / 8);
+  const out = new Uint8Array(b.width * 3);
+  for (let r = 0; r < Math.min(24, b.height - y); r++)
+    for (let x = 0; x < b.width; x++)
+      if (b.data[(y + r) * rowBytes + (x >> 3)] & (0x80 >> (x & 7))) out[x * 3 + (r >> 3)] |= 0x80 >> (r & 7);
+  return out;
+}
+
+export function joinBytes(parts: Uint8Array[]) {
+  const total = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { total.set(p, at); at += p.length; }
+  return total;
+}
 
 export function encodePrint(b: Bitmap, profile: PrinterProfile, copies = 1): Uint8Array {
   const rowBytes = Math.ceil(b.width / 8);
-  const bandRows = Math.max(8, Math.floor((profile.sliceBytes ?? SLICE_BYTES.normal) / rowBytes / 8) * 8);
+  const byColumns = profile.imageCommand === 'columns';
+  const bandRows = byColumns ? 24
+    : Math.min(MAX_ROWS, Math.max(8, Math.floor((profile.sliceBytes ?? SLICE_BYTES.normal) / rowBytes / 8) * 8));
   const chunks: Uint8Array[] = [];
   const cmd = (...bytes: number[]) => { chunks.push(Uint8Array.from(bytes)); };
 
   for (let c = 0; c < copies; c++) {
     cmd(0x1b, 0x40); // reset
     cmd(0x1b, 0x61, 1); // centre
+    if (byColumns) cmd(0x1b, 0x33, 24); // lines follow each other without a gap
     for (let y = 0; y < b.height; y += bandRows) {
+      if (byColumns) {
+        cmd(0x1b, 0x2a, 33, b.width & 255, b.width >> 8);
+        chunks.push(columns(b, y));
+        cmd(0x0a);
+        continue;
+      }
       const rows = Math.min(bandRows, b.height - y);
       const band = b.data.subarray(y * rowBytes, (y + rows) * rowBytes);
       if (profile.imageCommand === 'raster') {
@@ -102,14 +152,12 @@ export function encodePrint(b: Bitmap, profile: PrinterProfile, copies = 1): Uin
         cmd(0x1d, 0x28, 0x4c, 2, 0, 48, 50); // print what was stored
       }
     }
+    if (byColumns) cmd(0x1b, 0x32); // normal line spacing
     cmd(0x1b, 0x64, profile.feedLines);
     if (profile.cut) cmd(0x1d, 0x56, 66, 0);
   }
 
-  const total = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
-  let at = 0;
-  for (const c of chunks) { total.set(c, at); at += c.length; }
-  return total;
+  return joinBytes(chunks);
 }
 
 /** DLE EOT 2 (offline cause) and DLE EOT 4 (paper): asks the printer how it is. */
