@@ -13,7 +13,7 @@ npm install
 npm run dev:demo
 ```
 
-Open http://localhost:5173, or the hosted site at https://photobooth.mgiang2015.workers.dev, which runs the same demo until Supabase is connected. Photos stay in the browser and printing is simulated.
+Open http://localhost:5173. Photos stay in the browser and printing is simulated.
 
 ## Guides
 
