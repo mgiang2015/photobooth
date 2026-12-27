@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitmapToRgba, dither, encodePrint, methodOf, place, placement, PRINT_METHODS, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
+import { bitmapToRgba, dither, encodePrint, isOnePiece, methodOf, place, placement, PRINT_METHODS, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
 import { coverCrop, detectSlots, fitPicture, keptPart, orderSlots } from '../src/shared/slots';
 
 const art = (w: number, h: number, holes: [number, number, number, number][]) => {
@@ -175,8 +175,17 @@ describe('ways without slices', () => {
   });
   it('finds the method of saved settings, also older ones', () => {
     const p = { widthDots: 640, cut: true, feedLines: 4 };
-    for (const m of PRINT_METHODS) expect(methodOf({ ...p, ...m }).letter).toBe(m.letter);
+    for (const m of PRINT_METHODS.slice(1)) expect(methodOf({ ...p, ...m }).letter).toBe(m.letter);
     expect(methodOf({ ...p, imageCommand: 'graphics' }).letter).toBe('E');
+    expect(isOnePiece({ ...p, ...PRINT_METHODS[0] })).toBe(true); // chosen in 0.6.1
+  });
+  it('one piece is off unless switched on, and leaves the method alone', () => {
+    const p: PrinterProfile = { widthDots: 640, imageCommand: 'graphics', cut: true, feedLines: 4 };
+    const whole = encodePrint(bmp(1920), { ...p, onePiece: true });
+    expect([...whole.subarray(5, 9)]).toEqual([0x1d, 0x76, 0x30, 0]);
+    expect(whole[11] + whole[12] * 256).toBe(1920);
+    expect(encodePrint(bmp(1920), { ...p, onePiece: false })).toEqual(encodePrint(bmp(1920), p));
+    expect(parse(encodePrint(bmp(1920), p)).rows).toHaveLength(1920);
   });
 });
 
