@@ -112,6 +112,56 @@ test('a printer fault keeps the photos safe and can be retried', async ({ page }
   await expect(page.getByText('on its way out')).toBeVisible();
 });
 
+test('guests choose how many copies, and a retry prints only the missing ones', async ({ page }) => {
+  await page.goto('/admin/settings');
+  await page.getByLabel(/Most copies guests can choose/).fill('4');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  await page.goto('/booth');
+  await page.getByRole('button', { name: 'Tap to start' }).click();
+  await page.getByRole('button', { name: /Big smile/ }).click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(page);
+  const more = page.getByRole('button', { name: 'One copy more' });
+  await expect(page.getByRole('button', { name: 'One copy fewer' })).toBeDisabled();
+  await more.click();
+  await more.click();
+  await page.getByRole('button', { name: 'Retake', exact: true }).click();
+  await keepPhotos(page);
+  await expect(page.getByRole('group', { name: 'Copies to print' })).toContainText('3copies'); // kept during a retake
+  await more.click();
+  await expect(more).toBeDisabled();
+  // The paper runs out after the first copy.
+  await page.evaluate(() => {
+    window.__printed = [];
+    const push = window.__printed.push;
+    window.__printed.push = function (b) { window.__printerFault = 'The printer is out of paper.'; return push.call(this, b); };
+  });
+  await page.getByRole('button', { name: 'Print it' }).click();
+  await expect(page.getByText('Only 1 of 4 copies printed.')).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => { window.__printerFault = undefined; window.__printed = []; });
+  await page.getByRole('button', { name: 'Print the other 3' }).click();
+  await expect(page.getByText('Your 4 strips are on their way')).toBeVisible();
+  expect(await page.evaluate(() => window.__printed!.length)).toBe(3);
+  await page.getByRole('button', { name: /^Done/ }).click();
+
+  await page.goto('/admin/settings');
+  await page.getByLabel(/Let guests choose how many/).uncheck();
+  await page.getByLabel(/Copies of each strip/).fill('2');
+  await page.getByRole('button', { name: 'Save settings' }).click();
+  await expect(page.getByText('Settings saved')).toBeVisible();
+  await page.goto('/booth');
+  await page.getByRole('button', { name: 'Tap to start' }).click();
+  await page.getByRole('button', { name: /Big smile/ }).click();
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await keepPhotos(page);
+  await expect(page.getByText('Happy with it?')).toBeVisible();
+  await expect(more).toHaveCount(0);
+  await page.getByRole('button', { name: 'Print it' }).click();
+  await expect(page.getByText('Your 2 strips are on their way')).toBeVisible({ timeout: 20_000 });
+  expect(await page.evaluate(() => window.__printed!.length)).toBe(2);
+});
+
 test('admin sets the photo count through the artwork', async ({ page }) => {
   await page.goto('/admin/templates');
   await expect(page.getByText('No templates yet')).toBeVisible();
@@ -214,8 +264,11 @@ test('pictures with their own text and buttons run the whole booth', async ({ pa
   await expect(booth.getByAltText(/as it will print/)).toBeVisible();
   const print = (await booth.getByRole('button', { name: 'Print' }).boundingBox())!;
   expect(print.y).toBeLessThan(1034 - 50); // moved up by the admin
+  await booth.mouse.click(640, 550); // the plus, drawn by the app beside the strip
+  await expect(booth.getByRole('group', { name: 'Copies to print' })).toContainText('2copies');
   await booth.getByRole('button', { name: 'Print' }).click();
   await expect(booth.locator('.qr[data-print=ok] svg')).toBeVisible({ timeout: 20_000 });
+  expect(await booth.evaluate(() => window.__printed!.length)).toBe(2);
   await nothingDrawn();
   await booth.waitForTimeout(3200);
   await booth.mouse.click(400, 200);

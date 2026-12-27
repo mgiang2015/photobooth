@@ -13,9 +13,9 @@ export function SettingsPage() {
   useEffect(() => { if (data) setS(data); }, [data]);
   if (!s) return <><h1>Settings</h1>{error && <p className="msg bad" role="alert">{error}</p>}</>;
 
-  const num = (k: NumberKey, label: string, help: string, min: number, max: number) => (
+  const num = (k: NumberKey, label: string, help: string, min: number, max: number, disabled = false) => (
     <label className="f">{label}<small>{help}</small>
-      <input type="number" required min={min} max={max} value={Number.isNaN(s[k]) ? '' : s[k]} onChange={(e) => setS({ ...s, [k]: e.target.valueAsNumber })} />
+      <input type="number" required disabled={disabled} min={min} max={max} value={Number.isNaN(s[k]) ? '' : s[k]} onChange={(e) => setS({ ...s, [k]: e.target.valueAsNumber })} />
     </label>
   );
   const slide = (k: NumberKey, label: string, help: string) => (
@@ -48,7 +48,9 @@ export function SettingsPage() {
         {flag('mirrorPhotos', 'Mirror the photos (writing on clothes reads backwards)')}
       </div></div>
       <div className="card"><h2 style={{ marginBottom: 16 }}>Printing</h2><div className="form">
-        {num('copies', 'Copies of each strip', 'Printed one after the other.', 1, 4)}
+        {flag('chooseCopies', 'Let guests choose how many copies to print')}
+        {num('maxCopies', 'Most copies guests can choose', 'For each strip. Every copy uses about 25 cm of paper.', 2, 10, !s.chooseCopies)}
+        {num('copies', 'Copies of each strip', s.chooseCopies ? 'The number guests start from. They can change it.' : 'Printed every time.', 1, 10)}
         {slide('darkness', 'Darkness', 'Raise it if faces look washed out, lower it if they look muddy.')}
         {slide('contrast', 'Contrast', 'Raise it if the strip looks flat and grey.')}
         {flag('printQr', 'Also print the QR code below the picture (makes the strip about 5 cm longer)')}
