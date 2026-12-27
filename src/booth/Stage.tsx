@@ -1,9 +1,10 @@
-import type { ReactNode } from 'react';
-import type { PageLook } from './hooks';
+import type { CSSProperties, ReactNode } from 'react';
+import { fitPicture } from '../shared/slots';
+import { useScreenRatio, type PageLook } from './hooks';
 
 /**
- * The page's backdrop. A picture with its own text and buttons is always shown whole, so that nothing
- * the guest needs is cut off; a blurred copy fills the rest of the screen.
+ * The page's backdrop. Behind a picture with its own text and buttons this is a blurred copy, which
+ * only shows on a screen of a very different shape: see fitPicture.
  */
 export function Background({ look }: { look: PageLook }) {
   const { page, picture, loading, ownText } = look;
@@ -12,12 +13,15 @@ export function Background({ look }: { look: PageLook }) {
     style={picture ? { backgroundImage: `url(${picture.url})` } : undefined} />;
 }
 
-/** The admin's picture at its own shape, with the app's live parts placed on it. */
+/** The admin's picture filling the screen, with the app's live parts placed on it. */
 export function Stage({ look, children }: { look: PageLook; children?: ReactNode }) {
   const { url, ratio } = look.picture!;
-  // A picture that is almost the screen's shape fills it, instead of leaving two thin strips.
-  const fills = Math.abs((ratio * innerHeight) / innerWidth - 1) < 0.03;
-  const shape = fills ? { width: '100%', height: '100%' } : { aspectRatio: ratio, width: `min(100cqw, calc(100cqh * ${ratio}))` };
+  const { fills, x, top, bottom } = fitPicture(ratio, useScreenRatio(), look.boxes);
+  const shape = {
+    aspectRatio: ratio, width: `${fills ? 'max' : 'min'}(100cqw, calc(100cqh * ${ratio}))`,
+    ...(fills && { top: 0, translate: `-50% ${-top * 100}%` }),
+    '--cut-x': `${x * 100}%`, '--cut-bottom': `${bottom * 100}%`,
+  } as CSSProperties;
   return (
     <div className="stage" data-page={look.page} style={{ ...shape, backgroundImage: `url(${url})` }}>
       {children}

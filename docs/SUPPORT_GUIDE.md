@@ -151,6 +151,10 @@ With **The picture already has the text and buttons** ticked, the app's buttons 
 
 The default boxes are in `src/shared/pages.ts`. Changes are stored under `layouts` in the settings row.
 
+### Blurred edges beside a page picture
+
+The picture's shape is too far from the screen's, or a blue box lies in the part that would be cut off. Move the box inward, or export the picture in the shape of the tablet's screen. The rule is `fitPicture` in `src/shared/slots.ts`.
+
 ### The website does not show the right thing
 
 | What you see | Cause | Fix |

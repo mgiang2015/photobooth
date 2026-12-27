@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { canvas, toBlob } from '../shared/imaging';
 import { isVideo, mayMove } from '../shared/Motion';
-import { boxStyle, BUILT_IN_CLIPS, builtInClip, hasOwnText, zoneBox } from '../shared/pages';
+import { boxStyle, BUILT_IN_CLIPS, builtInClip, hasOwnText, pageInfo, zoneBox } from '../shared/pages';
 import type { PageKey } from '../shared/types';
 import { readClip } from '../shared/videoCanvas';
 import { engine } from './engine';
 
 export const useEngine = () => useSyncExternalStore(engine.subscribe, engine.get);
+
+const onResize = (f: () => void) => { addEventListener('resize', f); return () => removeEventListener('resize', f); };
+/** Follows the screen when the tablet turns or its system bars come and go. */
+export const useScreenRatio = () => useSyncExternalStore(onResize, () => innerWidth / innerHeight);
 
 export function useBlobUrl(blob: Blob | null | undefined) {
   const [url, setUrl] = useState<string>();
@@ -119,6 +123,8 @@ export function usePage(page: PageKey) {
     loading: Boolean(path) && !picture,
     ownText: Boolean(picture) && (path !== own || hasOwnText(settings, page)),
     zone: (key: string) => boxStyle(zoneBox(settings, page, key)),
+    box: (key: string) => zoneBox(settings, page, key),
+    boxes: pageInfo(page).zones.map((z) => zoneBox(settings, page, z.key)),
   };
 }
 export type PageLook = ReturnType<typeof usePage>;

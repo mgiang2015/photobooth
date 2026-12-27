@@ -110,7 +110,7 @@ function PageCard({ page }: { page: PageInfo }) {
       )}
       {url && layout.ownText ? (
         <>
-          <p className="hint">The app hides its own text and buttons on this page. {page.zones.length > 0 && 'Drag each blue box over the matching part of your picture. Guests do not see the boxes. '}A screen of another shape still shows the whole picture, with soft edges.</p>
+          <p className="hint">The app hides its own text and buttons on this page. {page.zones.length > 0 && 'Drag each blue box over the matching part of your picture. Guests do not see the boxes. '}The picture fills the screen. On a screen of another shape its outer edges are cut off, so keep text and buttons away from them.</p>
           <div className="stage page" ref={stage}>
             {clip ? <div className="clip" style={{ aspectRatio: ratio }}><Motion blob={clip} /></div> : <img src={url} alt={`${page.title} picture`} draggable={false} />}
             {page.zones.map((z) => {

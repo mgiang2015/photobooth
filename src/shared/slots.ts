@@ -64,6 +64,30 @@ export function orderSlots(slots: Slot[]): Slot[] {
   return rows.flatMap((r) => r.sort((a, b) => a.x - b.x));
 }
 
+/**
+ * How a page picture fits the screen. It fills the screen and loses its outer edges, unless that would
+ * cut off a fifth of it or any part that guests need. Then the whole picture shows, with soft edges around it.
+ * Titles sit close to the top in most designs, so the top loses half as much as the bottom.
+ */
+export function fitPicture(ratio: number, screen: number, parts: Slot[]) {
+  const c = coverCrop(ratio, 1, screen, 1);
+  const x = c.x / ratio, top = (c.y * 2) / 3, bottom = (c.y * 4) / 3; // the shares that are cut off
+  const slack = 0.001;
+  const fills = (1 - 2 * x) * (1 - top - bottom) >= 0.8
+    && parts.every((p) => p.x >= x - slack && p.y >= top - slack && p.x + p.w <= 1 - x + slack && p.y + p.h <= 1 - bottom + slack);
+  return fills ? { fills, x, top, bottom } : { fills, x: 0, top: 0, bottom: 0 };
+}
+
+/**
+ * The part of the camera view that the strip keeps, as fractions of the view, or null when it keeps all of it.
+ * Both the view and the strip's photo window cut their shape from the middle of the same camera picture.
+ */
+export function keptPart(camera: number, view: number, slot: number): Slot | null {
+  const v = coverCrop(camera, 1, view, 1), k = coverCrop(camera, 1, slot, 1);
+  const w = Math.min(1, k.w / v.w), h = Math.min(1, k.h / v.h);
+  return w > 0.98 && h > 0.98 ? null : { x: (1 - w) / 2, y: (1 - h) / 2, w, h };
+}
+
 /** The part of a source image that fills a box without stretching. */
 export function coverCrop(sw: number, sh: number, boxW: number, boxH: number) {
   const scale = Math.max(boxW / sw, boxH / sh);

@@ -79,7 +79,8 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 ### Tips for designs with their own buttons
 
 
-- Use the shape of the tablet's screen, for example 800 × 1280 for an upright 10-inch tablet. Twice that size, 1600 × 2560, looks sharper. On a screen of another shape the whole picture still shows, with blurred edges.
+- Use the shape of the tablet's screen, for example 800 × 1280 for an upright 10-inch tablet. Twice that size, 1600 × 2560, looks sharper. The picture always fills the screen. If its shape differs, a little is cut off at the top and bottom, or at both sides, so keep text and buttons away from the edges. For an OPPO Pad 3 (7:5), 2000 × 2800 fits exactly, and an 800 × 1280 design loses about 4% at the top and 8% at the bottom. Only when that would cut off a blue box or more than a fifth of the picture does the whole picture show instead, with blurred edges.
+- The camera fills its whole blue box. If the photo window of the chosen template has another shape, four corner marks show what the strip will keep. Drag the box over the full camera area of your picture, so no frame shows around it.
 - **Leave the template area of the template selection page empty.** The booth draws your real templates there, with the background showing through their windows. If the picture also contains strips, they only line up while the same templates are switched on, in the same order.
 - Leave plain space for the camera, the finished strip and the QR code.
 - The home and thank-you pages need no button box: guests can tap anywhere.

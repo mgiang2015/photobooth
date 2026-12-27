@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { bitmapToRgba, dither, encodePrint, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
-import { coverCrop, detectSlots, orderSlots } from '../src/shared/slots';
+import { coverCrop, detectSlots, fitPicture, keptPart, orderSlots } from '../src/shared/slots';
 
 const art = (w: number, h: number, holes: [number, number, number, number][]) => {
   const px = new Uint8ClampedArray(w * h * 4).fill(255);
@@ -102,6 +102,33 @@ function parse(bytes: Uint8Array) {
   }
   return { rows, cuts };
 }
+
+describe('fitPicture', () => {
+  const button = { x: 0.1, y: 0.85, w: 0.3, h: 0.05 };
+  it('fills a screen of a slightly different shape', () => {
+    const f = fitPicture(800 / 1280, 1500 / 2100, [button]);
+    expect(f.fills).toBe(true);
+    expect(f.x).toBeCloseTo(0);
+    expect(f.top + f.bottom).toBeCloseTo(0.125);
+    expect(f.bottom).toBeCloseTo(f.top * 2);
+    expect(fitPicture(0.625, 0.625, [{ x: 0, y: 0, w: 1, h: 1 }]).fills).toBe(true);
+  });
+  it('shows the whole picture rather than lose a button or too much', () => {
+    expect(fitPicture(800 / 1280, 1500 / 2100, [{ ...button, y: 0.93 }]).fills).toBe(false);
+    expect(fitPicture(800 / 1280, 1280 / 800, [])).toEqual({ fills: false, x: 0, top: 0, bottom: 0 });
+  });
+});
+
+describe('keptPart', () => {
+  it('marks what a wide photo window keeps of a square view', () => {
+    const k = keptPart(9 / 16, 1, 2)!;
+    expect([k.x, k.y, k.w, k.h]).toEqual([0, 0.25, 1, 0.5]);
+  });
+  it('needs no marks when the strip keeps the whole view', () => {
+    expect(keptPart(9 / 16, 1, 0.8)).toBeNull();
+    expect(keptPart(16 / 9, 1, 1)).toBeNull();
+  });
+});
 
 describe('encodePrint', () => {
   it.each([

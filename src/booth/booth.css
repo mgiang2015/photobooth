@@ -47,7 +47,7 @@
 /* Pages where the admin's picture has its own text and buttons. */
 .bg.loading { background: var(--ink); }
 .bg.blur { inset: -40px; filter: blur(24px) brightness(.75); }
-.stage { position: absolute; inset: 0; margin: auto; background-size: 100% 100%; }
+.stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; background-size: 100% 100%; }
 .booth:has(.stage) .demo { display: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .zone { position: absolute; }
@@ -58,7 +58,13 @@
 .capture .pair .go { background: var(--yolk); color: var(--ink); }
 .zone.press:disabled { cursor: default; }
 .zone.fit { container-type: size; display: grid; place-items: center; }
-.zone.fit .finder { border-radius: 0; }
+/* A little larger than its space, so no edge of the picture's own frame shows. */
+.zone > .finder { position: absolute; inset: -2px; max-width: none; border-radius: 0; }
+/* Four corner marks around the part that the strip keeps. */
+.kept { position: absolute; opacity: .85; filter: drop-shadow(0 0 2px rgb(0 0 0 / .6));
+  background: linear-gradient(#fff, #fff) 0 0 / 28px 3px, linear-gradient(#fff, #fff) 0 0 / 3px 28px, linear-gradient(#fff, #fff) 100% 0 / 28px 3px, linear-gradient(#fff, #fff) 100% 0 / 3px 28px,
+    linear-gradient(#fff, #fff) 0 100% / 28px 3px, linear-gradient(#fff, #fff) 0 100% / 3px 28px, linear-gradient(#fff, #fff) 100% 100% / 28px 3px, linear-gradient(#fff, #fff) 100% 100% / 3px 28px;
+  background-repeat: no-repeat; }
 .zone.fit .proof { width: 100%; height: 100%; max-width: none; }
 .zone.bare { display: grid; place-items: center; }
 /* The padding leaves room for the glow, which scrolling would cut off. */
@@ -66,7 +72,7 @@
 .zone.bare .strips::before, .zone.bare .strips::after { display: none; }
 .zone.bare .art { --h: min(100cqh, 100cqw / var(--ratio)); filter: none; }
 .zone.qr { width: auto; max-width: none; aspect-ratio: auto; border-radius: 0; padding: 1.6%; }
-.notice { position: absolute; left: 6%; right: 6%; bottom: 3%; z-index: 2; background: #fff; border-left: 8px solid var(--tomato); padding: 14px 18px; font-weight: 650; }
+.notice { position: absolute; left: calc(var(--cut-x) + 6%); right: calc(var(--cut-x) + 6%); bottom: calc(var(--cut-bottom) + 3%); z-index: 2; background: #fff; border-left: 8px solid var(--tomato); padding: 14px 18px; font-weight: 650; }
 .notice p { margin: 0 0 12px; }
 
 .capture { color: #fff; }

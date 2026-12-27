@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { boxStyle } from '../shared/pages';
 import type { Slot } from '../shared/types';
+import { keptPart } from '../shared/slots';
 import { paintVideo } from '../shared/videoCanvas';
 import { cameraProblem, closeCamera, grab, openCamera } from './camera';
 import { engine } from './engine';
 import { useEngine, useIdle, usePage, type PageLook } from './hooks';
 import { Background, Stage, StillThere, ZoneButton } from './Stage';
-
 
 const wait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((ok, no) => {
@@ -38,8 +39,12 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
   const [count, setCount] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [camera, setCamera] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
+  // In a picture with its own text, the camera fills the space that was left for it.
+  const area = look.ownText ? look.box('camera') : null;
+  const view = area && (area.w / area.h) * look.picture!.ratio;
   const answer = useRef<(keep: boolean) => void>(undefined);
   const left = useIdle(phase === 'choose' ? settings.idleSeconds : null, onCancel);
 
@@ -64,6 +69,7 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
         v.srcObject = stream;
         await v.play();
         v.addEventListener('pause', resume);
+        setCamera(v.videoWidth / v.videoHeight);
         engine.cameraIs(null, `${v.videoWidth} x ${v.videoHeight}`);
         const { countdownSeconds, mirrorPhotos } = engine.state.settings;
         const taken = new Map<number, HTMLCanvasElement>();
@@ -71,7 +77,7 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
           const slot = slots[shots[i]];
           setStep(i);
           setPhase('ready');
-          freeze = paintVideo(v, screen.current!, slot.w / slot.h);
+          freeze = paintVideo(v, screen.current!, view ?? slot.w / slot.h);
           await wait(1200, stop.signal);
           setPhase('count');
           for (let n = countdownSeconds; n > 0; n--) { setCount(n); await wait(1000, stop.signal); }
@@ -117,11 +123,13 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
   const choosing = phase === 'choose';
   const own = look.ownText;
   const last = step === shots.length - 1;
-  // The finder has the shape of the photo window, so guests see exactly what will be kept.
+  // Where the finder does not have the shape of the photo window, corner marks show what will be kept.
+  const kept = view && camera ? keptPart(camera, view, ratio) : null;
   const finder = (
-    <div className="finder" style={{ aspectRatio: ratio, width: own ? `min(100cqw, calc(100cqh * ${ratio}))` : `min(92vw, calc(58vh * ${ratio}))` }}>
+    <div className="finder" style={own ? undefined : { aspectRatio: ratio, width: `min(92vw, calc(58vh * ${ratio}))` }}>
       <canvas ref={screen} />
       <video className="unseen" ref={video} muted playsInline autoPlay disablePictureInPicture aria-hidden tabIndex={-1} />
+      {kept && <div className="kept" style={boxStyle(kept)} />}
       {phase === 'count' && <div className="count" key={count} aria-live="assertive">{count}</div>}
       {phase === 'shot' && <div className="flash" />}
       {own && shots.length > 1 && <span className="nth">{step + 1} / {shots.length}</span>}
@@ -132,7 +140,7 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
       <Background look={look} />
       {own ? (
         <Stage look={look}>
-          <div className="zone fit" style={look.zone('camera')}>{finder}</div>
+          <div className="zone" style={look.zone('camera')}>{finder}</div>
           <ZoneButton look={look} zone="retake" label="Retake" disabled={!choosing} onClick={() => answer.current?.(false)} />
           <ZoneButton look={look} zone="confirm" label="Confirm" disabled={!choosing} onClick={() => answer.current?.(true)} />
         </Stage>

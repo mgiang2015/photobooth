@@ -219,6 +219,23 @@ test('pictures with their own text and buttons run the whole booth', async ({ pa
   await booth.waitForTimeout(3200);
   await booth.mouse.click(400, 200);
   await expect(booth.locator('.stage[data-page=home]')).toBeVisible();
+
+  // A tablet of a slightly different shape (7:5) shows no borders: the picture fills the screen, the camera its space.
+  await booth.setViewportSize({ width: 1000, height: 1400 });
+  await expect.poll(async () => {
+    const b = (await booth.locator('.stage').boundingBox())!;
+    return [b.x, b.y, b.width, b.height].map(Math.round);
+  }).toEqual([0, -67, 1000, 1600]);
+  await booth.mouse.click(500, 700);
+  await double.click();
+  await confirm.click();
+  const space = (await booth.locator('.zone:has(> .finder)').boundingBox())!;
+  const finder = (await booth.locator('.finder').boundingBox())!;
+  expect(finder.width).toBeGreaterThan(space.width);
+  expect(finder.height).toBeGreaterThan(space.height);
+  // The canvas is blank until the camera starts.
+  await expect.poll(() => booth.locator('.finder canvas').evaluate((c: HTMLCanvasElement) => c.width / c.height))
+    .toBeCloseTo(space.width / space.height, 1);
 });
 
 test('the printing page plays an uploaded clip, without a visible video', async ({ page, context }) => {
