@@ -67,6 +67,9 @@ describe('dither', () => {
   });
 });
 
+/** What a low-cost printer keeps of one picture command. It drops the rest without a word. */
+const PRINTER_KEEPS = 8192;
+
 /** Minimal printer: reads the byte stream back into rows, or throws on anything unexpected. */
 function parse(bytes: Uint8Array) {
   const rows: Uint8Array[] = [];
@@ -79,7 +82,11 @@ function parse(bytes: Uint8Array) {
     if (a === 0x1d && b === 0x56) { take(2); cuts++; continue; }
     if (a === 0x1d && b === 0x76) {
       const [, , xl, xh, yl, yh] = take(6);
-      for (let r = 0; r < yl + yh * 256; r++) rows.push(take(xl + xh * 256));
+      const w = xl + xh * 256;
+      for (let r = 0; r < yl + yh * 256; r++) {
+        const row = take(w);
+        if ((r + 1) * w <= PRINTER_KEEPS) rows.push(row);
+      }
       continue;
     }
     if (a === 0x1d && b === 0x28) {
@@ -88,7 +95,7 @@ function parse(bytes: Uint8Array) {
       if (body[1] === 50) { rows.push(...stored); stored = []; continue; }
       const w = (body[6] + body[7] * 256) / 8, h = body[8] + body[9] * 256;
       expect(body.length).toBe(10 + w * h);
-      for (let r = 0; r < h; r++) stored.push(body.subarray(10 + r * w, 10 + (r + 1) * w));
+      for (let r = 0; r < h && (r + 1) * w <= PRINTER_KEEPS; r++) stored.push(body.subarray(10 + r * w, 10 + (r + 1) * w));
       continue;
     }
     throw new Error(`unknown command at ${i - 2}: ${a} ${b}`);
@@ -97,13 +104,16 @@ function parse(bytes: Uint8Array) {
 }
 
 describe('encodePrint', () => {
-  const bmp = { width: 945, height: 300, data: Uint8Array.from({ length: 119 * 300 }, (_, i) => (i * 31) & 255) };
-  it.each(['raster', 'graphics'] as const)('%s: a printer reads back the same picture', (imageCommand) => {
-    const p: PrinterProfile = { widthDots: 945, imageCommand, cut: true, feedLines: 4 };
+  it.each([
+    ['raster', 945], ['graphics', 945], ['raster', 640], ['graphics', 640], ['raster', 384], ['graphics', 384],
+  ] as const)('%s at %i dots: a printer with a small buffer loses no rows', (imageCommand, width) => {
+    const rowBytes = Math.ceil(width / 8);
+    const bmp = { width, height: 1003, data: Uint8Array.from({ length: rowBytes * 1003 }, (_, i) => (i * 31 + (i >> 8)) & 255) };
+    const p: PrinterProfile = { widthDots: width, imageCommand, cut: true, feedLines: 4 };
     const { rows, cuts } = parse(encodePrint(bmp, p, 2));
     expect(cuts).toBe(2);
-    expect(rows).toHaveLength(600);
-    expect(Buffer.concat(rows.slice(300))).toEqual(Buffer.from(bmp.data));
+    expect(rows).toHaveLength(2006);
+    expect(Buffer.concat(rows.slice(1003)).equals(Buffer.from(bmp.data))).toBe(true);
   });
 });
 

@@ -89,6 +89,7 @@ First press **Test print** in the staff panel.
 | Blank paper | The roll is upside down (only one side reacts to heat), or it is not thermal paper | Scratch the paper with a fingernail: the side that turns dark must face the print head |
 | Pages of random letters | The printer does not understand the picture command | Staff panel > Printer > **Picture command**: try the other one. If both fail, the printer does not support ESC/POS graphics and cannot be used |
 | The right side is cut off, or the picture is broken into stripes | Print width set too wide for this printer | Choose a smaller width: 640, 576, 512, 420, then 384 dots. The picture is scaled down to fit |
+| Slices are missing at regular distances, so faces and letters look cut and pushed together | The printer keeps only part of each picture command. App versions up to 0.5.1 sent more than some printers can hold | Update the app to 0.5.2 or later. If it still happens, lower `BAND_BYTES` in `src/shared/escpos.ts` and report the printer model |
 | A wide empty margin on the right | Print width set too narrow | Choose a larger width. 945 is right for 80 mm at 300 dpi |
 | Faces too dark or washed out | Tone | Admin site > Settings: Darkness in steps of 10, then Contrast |
 | White lines along the paper | Dirty or worn print head | Clean it with isopropyl alcohol when cool |

@@ -70,19 +70,23 @@ export function bitmapToRgba(b: Bitmap): Uint8ClampedArray<ArrayBuffer> {
   return out;
 }
 
-/** Cheap printers have small buffers, so tall pictures go in short bands. */
-const BAND = 128;
+/**
+ * The most picture bytes in one command. Cheap printers keep about 8 KB of each picture command and
+ * silently drop the rest, which shows as slices missing at regular distances down the strip.
+ */
+const BAND_BYTES = 4096;
 
 export function encodePrint(b: Bitmap, profile: PrinterProfile, copies = 1): Uint8Array {
   const rowBytes = Math.ceil(b.width / 8);
+  const bandRows = Math.max(8, Math.floor(BAND_BYTES / rowBytes / 8) * 8);
   const chunks: Uint8Array[] = [];
   const cmd = (...bytes: number[]) => { chunks.push(Uint8Array.from(bytes)); };
 
   for (let c = 0; c < copies; c++) {
     cmd(0x1b, 0x40); // reset
     cmd(0x1b, 0x61, 1); // centre
-    for (let y = 0; y < b.height; y += BAND) {
-      const rows = Math.min(BAND, b.height - y);
+    for (let y = 0; y < b.height; y += bandRows) {
+      const rows = Math.min(bandRows, b.height - y);
       const band = b.data.subarray(y * rowBytes, (y + rows) * rowBytes);
       if (profile.imageCommand === 'raster') {
         cmd(0x1d, 0x76, 0x30, 0, rowBytes & 255, rowBytes >> 8, rows & 255, rows >> 8);
