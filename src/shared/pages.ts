@@ -28,10 +28,11 @@ export const PAGES: PageInfo[] = [
     ],
   },
   {
-    key: 'review', title: 'Print page', text: 'Shows the finished strip before it prints.',
+    key: 'review', title: 'Print page', text: 'Shows the finished strip before it prints. Guests choose how many copies they want.',
     zones: [
       { key: 'strip', label: 'Finished strip', box: at(80, 300, 640, 700) },
       { key: 'print', label: 'Print', box: at(303, 1034, 194, 61) },
+      { key: 'copies', label: 'Copies', box: at(575, 480, 130, 340) },
     ],
   },
   { key: 'printing', title: 'Printing page', text: 'Plays while the strip prints, just before the QR code. Takes a video, a GIF or a still picture.', zones: [], motion: true },

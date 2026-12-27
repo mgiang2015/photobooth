@@ -459,6 +459,8 @@
   "functions": {
     // Guests have no account; the session token is the key.
     "download": { "verify_jwt": false },
+    // The organiser's link to a whole event; its token is the key.
+    "album": { "verify_jwt": false },
     // Checks the cron secret or the admin's role itself.
     "cleanup": { "verify_jwt": false }
   },

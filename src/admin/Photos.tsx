@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { PAGE_SIZE } from '../shared/backend';
 import { downloadUrl } from '../shared/config';
 import type { Session } from '../shared/types';
+import { ShareEvent } from './ShareEvent';
 import { Confirm, errorText, useAction, useCloud, when } from './ui';
 
 const PRINTED = { pending: 'Not confirmed as printed', printed: 'Printed', failed: 'Did not print' };
@@ -29,6 +30,8 @@ export function Photos() {
   return (
     <>
       <div className="top"><h1>Photos</h1><button onClick={() => void load()}>Refresh</button></div>
+      <ShareEvent />
+      <h2>All strips</h2>
       <p className="lead">Newest first. Reprinting works for the last 50 sessions, which stay on the tablet. Deleting removes the photos everywhere and closes the guest's link.</p>
       {error && <p className="msg bad" role="alert">{error}</p>}
       {note}

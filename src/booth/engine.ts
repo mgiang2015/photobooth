@@ -1,4 +1,4 @@
-import { getBackend, type Backend, type Role } from '../shared/backend';
+import { getBackend, newToken, type Backend, type Role } from '../shared/backend';
 import { APP_VERSION, DEMO, downloadUrl } from '../shared/config';
 import { compose, methodSample, renderPrint, samplePhoto, testStrip, toBlob } from '../shared/imaging';
 import { dither, place, placement, type Bitmap, type PrintMethod } from '../shared/escpos';
@@ -29,6 +29,8 @@ export interface EngineState {
   printer: { state: NonNullable<BoothStatus['printer']>; message: string };
   camera: { state: NonNullable<BoothStatus['camera']>; message: string };
 }
+
+export interface PrintResult { problem: string | null; printed: number }
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -254,8 +256,8 @@ export class Engine {
       case 'reprint': {
         const s = await store.session(c.payload.sessionId ?? '');
         if (!s) throw new Error('This session is no longer on the tablet, so it cannot be reprinted. Download it and print it another way.');
-        const r = await this.printSession(s, 1);
-        if (r) throw new Error(r);
+        const { problem } = await this.printSession(s, 1);
+        if (problem) throw new Error(problem);
         return 'Reprinted.';
       }
       case 'forget': await store.deleteSession(c.payload.sessionId ?? ''); await this.countPending(); return 'Removed from the tablet.';
@@ -273,19 +275,19 @@ export class Engine {
     try { await checkPrinter(this.state.config); this.printerIs(null); } catch (e) { this.printerIs(text(e)); }
   }
 
-  /** Prints a stored session. Returns the problem, or null when it worked. */
-  async printSession(s: LocalSession, copies = this.state.settings.copies): Promise<string | null> {
+  /** Prints a stored session. A problem can come after some of the copies. */
+  async printSession(s: LocalSession, copies: number): Promise<PrintResult> {
     const { settings, config } = this.state;
-    let problem: string | null = null;
+    let problem: string | null = null, printed = 0;
     try {
       const img = await createImageBitmap(s.final);
       const bmp = renderPrint(img, placement(config.profile).width, settings, settings.printQr ? downloadUrl(s.session.token) : undefined);
-      await print(config, place(bmp, config.profile), copies);
+      await print(config, place(bmp, config.profile), copies, () => { printed++; });
     } catch (e) { problem = text(e); }
     this.printerIs(problem);
-    if (problem) await this.log('error', 'PRINT_FAILED', problem, { session: s.id, connection: config.connection.type });
+    if (problem) await this.log('error', 'PRINT_FAILED', problem, { session: s.id, connection: config.connection.type, copies, printed });
     await this.savePrintStatus(s.id, problem ? 'failed' : 'printed');
-    return problem;
+    return { problem, printed };
   }
 
   private async savePrintStatus(id: string, status: PrintStatus) {
@@ -365,10 +367,9 @@ export class Engine {
   /** Stores a finished strip on the tablet. From here on the photos survive a restart. */
   async saveSession(t: Template, strip: HTMLCanvasElement, photos: HTMLCanvasElement[]): Promise<LocalSession> {
     const now = Date.now();
-    const bytes = crypto.getRandomValues(new Uint8Array(18));
     const session: Session = {
       id: crypto.randomUUID(),
-      token: btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_'),
+      token: newToken(),
       boothId: null, templateName: t.name, createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + this.state.settings.retentionDays * 864e5).toISOString(),
       printStatus: 'pending', finalPath: null, photoPaths: [],

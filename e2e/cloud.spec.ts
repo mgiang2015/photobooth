@@ -19,7 +19,7 @@ test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
   const { data } = await service.auth.admin.listUsers();
   for (const u of data.users) await service.auth.admin.deleteUser(u.id);
-  for (const t of ['sessions', 'templates', 'booths'] as const) await service.from(t).delete().neq('id', crypto.randomUUID());
+  for (const t of ['sessions', 'templates', 'booths', 'albums'] as const) await service.from(t).delete().neq('id', crypto.randomUUID());
   for (const who of Object.keys(people) as Who[]) {
     const r = await service.auth.admin.createUser({ email: people[who], password: PASSWORD, email_confirm: true });
     if (r.error) throw r.error;
@@ -43,7 +43,7 @@ test('strangers and accounts without a role see and change nothing', async () =>
   await service.from('booths').insert({ id: ids.booth });
   await service.from('sessions').insert(s);
   for (const who of ['anon', 'none'] as const) {
-    for (const t of ['booths', 'templates', 'settings', 'sessions', 'events', 'commands'])
+    for (const t of ['booths', 'templates', 'settings', 'sessions', 'events', 'commands', 'albums'])
       expect((await as[who].from(t).select('*')).data ?? [], `${who} reads ${t}`).toEqual([]);
     expect((await as[who].from('sessions').insert(session(ids.booth))).error).toBeTruthy();
     expect((await as[who].from('profiles').insert({ user_id: ids.none, role: 'admin' })).error).toBeTruthy();
@@ -75,6 +75,42 @@ test('only an admin adds page backgrounds, which may be clips', async () => {
   expect((await as.admin.storage.from('assets').upload(path, clip, { contentType: 'video/mp4' })).error).toBeNull();
   expect((await as.booth.storage.from('assets').download(path)).data?.type).toContain('video/mp4');
   expect((await as.admin.storage.from('assets').remove([path])).error).toBeNull();
+});
+
+test('an event link shows that event only, and only an admin makes one', async () => {
+  const hour = (h: number) => new Date(Date.UTC(2026, 0, 5, h)).toISOString();
+  const album = { token: crypto.randomUUID().replaceAll('-', ''), name: 'Party', starts_at: hour(10), ends_at: hour(12) };
+  for (const who of ['anon', 'none', 'booth'] as const) {
+    expect((await as[who].from('albums').insert(album)).error, `${who} adds an album`).toBeTruthy();
+  }
+  expect((await as.admin.from('albums').insert(album)).error).toBeNull();
+  for (const who of ['anon', 'none', 'booth'] as const) expect((await as[who].from('albums').select('*')).data ?? []).toEqual([]);
+
+  const put = async (created_at: string, extra = {}) => {
+    const s = session(ids.booth), final_path = `${ids.booth}/${s.id}/strip.jpg`;
+    expect((await as.booth.storage.from('photos').upload(final_path, jpg)).error).toBeNull();
+    expect((await service.from('sessions').insert({ ...s, created_at, final_path, ...extra })).error).toBeNull();
+  };
+  await put(hour(9));
+  await put(hour(12)); // the end itself is outside
+  await put(hour(11), { deleted_at: hour(13) });
+  await put(hour(11), { expires_at: hour(13) });
+  await put(hour(11), { photo_paths: ['gone/photo-1.jpg'] }); // a missing file must not close the album
+  await Promise.all(Array.from({ length: 51 }, () => put(hour(10))));
+
+  const open = async (token: string, page?: unknown) => (await as.anon.functions.invoke('album', { body: { token, page } }));
+  const one = (await open(album.token)).data, two = (await open(album.token, 1)).data;
+  expect([one.status, one.name, one.total, one.more, one.shots.length]).toEqual(['ready', 'Party', 52, true, 50]);
+  expect([two.more, two.shots.length, two.shots[1].photos]).toEqual([false, 2, []]);
+  const all = [...one.shots, ...two.shots];
+  expect(new Set(all.map((s) => new URL(s.strip).pathname)).size).toBe(52);
+  expect(Object.keys(all[0]).sort()).toEqual(['createdAt', 'expiresAt', 'photos', 'strip']); // no guest tokens
+  expect((await open(album.token, 2)).data.shots).toEqual([]);
+  for (const page of [-1, 1.5, '1']) expect((await open(album.token, page)).error).toBeTruthy();
+  expect((await open('x'.repeat(24))).error).toBeTruthy();
+
+  await as.admin.from('albums').delete().eq('token', album.token);
+  expect((await open(album.token)).error).toBeTruthy();
 });
 
 test('cleanup removes expired photos and refuses strangers', async () => {
@@ -144,6 +180,18 @@ test('admin, booth and guest work together, also through an outage', async ({ br
 
   await admin.getByRole('link', { name: 'Photos' }).click();
   await expect(admin.locator('article', { hasText: 'Double take' })).toContainText('Printed');
+  const share = admin.getByRole('region', { name: 'Share an event' });
+  await share.getByLabel('Name').fill('Launch party');
+  await share.getByRole('button', { name: 'Create link' }).click();
+  const album = await guestCtx.newPage();
+  await album.goto((await share.getByRole('link', { name: 'Open' }).getAttribute('href'))!);
+  await expect(album.getByRole('heading', { name: 'Launch party' })).toBeVisible();
+  await expect(album.locator('.grid img')).toHaveCount(1);
+  const zip = album.waitForEvent('download');
+  await album.getByRole('button', { name: 'Download strips and single photos' }).click();
+  expect((await zip).suggestedFilename()).toBe('Launch party.zip');
+  await expect(album.getByText('3 pictures saved in one zip file.')).toBeVisible();
+
   await admin.locator('article', { hasText: 'Double take' }).getByRole('button', { name: 'Delete' }).click();
   await admin.getByRole('button', { name: 'Delete for good' }).click();
   await expect(admin.getByText('Deleted.')).toBeVisible();

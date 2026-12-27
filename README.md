@@ -5,6 +5,7 @@ A photobooth for an Android tablet and a receipt-style thermal printer. Guests c
 - **Booth** (`/booth`, or the Android app): guest screens and a PIN-protected staff panel
 - **Admin site** (`/admin`): templates, backgrounds, photos, booth status, remote tests, log
 - **Download page** (`/p/...`): what the QR code opens
+- **Event page** (`/e/...`): every photo of one event, for whoever gets the link
 
 ## Try it without any account
 

@@ -9,7 +9,7 @@ Open the admin site in any browser and sign in. Your support engineer gives you 
 1. They tap **Tap to start**.
 2. They tap a template, which starts to glow, and then **Confirm**. Each one shows how many photos it takes.
 3. The booth counts down and takes a photo. After each one they choose **Retake** or **Next photo**.
-4. They see the strip as it will print. They can print it, retake one photo or retake all.
+4. They see the strip as it will print. They choose how many copies they want, for example one for each person, with **−** and **+**. Then they can print it, retake one photo or retake all.
 5. **Your receipt is printing** shows while the strip prints.
 6. A QR code appears. Scanning it opens a page with the photos in colour.
 
@@ -84,7 +84,8 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - Use the shape of the tablet's screen, for example 800 × 1280 for an upright 10-inch tablet. Twice that size, 1600 × 2560, looks sharper. The picture always fills the screen. If its shape differs, a little is cut off at the top and bottom, or at both sides, so keep text and buttons away from the edges. For an OPPO Pad 3 (7:5), 2000 × 2800 fits exactly, and an 800 × 1280 design loses about 4% at the top and 8% at the bottom. Only when that would cut off a blue box or more than a fifth of the picture does the whole picture show instead, with blurred edges.
 - The camera fills its whole blue box. If the photo window of the chosen template has another shape, four corner marks show what the strip will keep. Drag the box over the full camera area of your picture, so no frame shows around it.
 - **Leave the template area of the template selection page empty.** The booth draws your real templates there, with the background showing through their windows. If the picture also contains strips, they only line up while the same templates are switched on, in the same order.
-- Leave plain space for the camera, the finished strip and the QR code.
+- Leave plain space for the camera, the finished strip, the number of copies and the QR code.
+- **On the print page the app draws the number of copies itself**, as a white shape with **−** and **+**, because the number changes. It stands to the right of the strip. Drag the blue box **Copies** to move or resize it: a tall box stacks the buttons, a wide box puts them side by side. Your picture does not need anything for it.
 - The home and thank-you pages need no button box: guests can tap anywhere.
 - Messages that guests must see still appear, such as "Still there?" and printer or camera problems.
 
@@ -98,6 +99,28 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - **Reprint** prints the strip again. It works for the last 50 sessions on that tablet.
 - **Delete** removes the photos everywhere and closes the guest's link. Use it when a guest asks. It cannot be undone.
 
+### Share all photos of an event
+
+At the top of **Photos**, **Share an event** gives you every photo of an event in one go. **From** and **Until** start at your latest event. Check the number of strips below them, and change the times if it looks wrong.
+
+**As a link**
+
+1. Type a name, such as "Anna and Ben's wedding". People see it at the top of the page.
+2. Click **Create link**, then **Copy link**, and send it to the organiser or the guests. They need no account.
+3. They can look through the strips, save single ones or download everything.
+
+Anyone with the link can see **every** guest's photos, and can pass the link on. Ask the organiser before you send it to all guests. **Switch off** closes the link and keeps the photos. A photo you delete also disappears from the link. If you make the link during the event, new photos join it until the time under **Until**.
+
+**In Dropbox, Google Photos or another service**
+
+1. Click **Download strips**, or **Download strips and single photos**. Use a computer and keep the page open until it says how many pictures were saved. A large event comes as several zip files. If the browser asks to allow several downloads, allow it.
+2. Unzip the file: double-click it on a Mac, or right-click it and choose **Extract All** on Windows.
+3. Drag the folder into Dropbox or Google Photos, and share it from there.
+
+The link stops working when the photos are deleted, normally after 30 days. A copy in Dropbox or Google Photos stays, so make one if the organiser wants to keep everything.
+
+### When photos are deleted
+
 Photos are deleted automatically after 30 days. You can change that under Settings, for photos taken from then on.
 
 ## Settings
@@ -110,7 +133,9 @@ Photos are deleted automatically after 30 days. You can change that under Settin
 | Show the QR code for | How long guests have to scan it |
 | Camera position on the tablet | Where the "Look here" arrow points before each photo. Choose the side that has the camera while the tablet stands in the booth. On an upright OPPO Pad 3 that is the middle of the right side, which is the default. If you turn the tablet upside down, choose the left side |
 | Mirror the photos | Saves photos as in a mirror. Writing then reads backwards |
-| Copies of each strip | How many are printed each time |
+| Let guests choose how many copies | Shows **−** and **+** on the print page. Untick it to print the same number every time |
+| Most copies guests can choose | The highest number on the print page, from 2 to 10. It starts at 6. Each copy uses about 25 cm of paper |
+| Copies of each strip | The number guests start from. If they cannot choose, the number printed every time |
 | Darkness | Higher if faces look washed out, lower if they look muddy |
 | Contrast | Higher if the strip looks flat and grey |
 | Also print the QR code | Adds the code below the picture. The strip then gets about 5 cm longer than 240 mm, so leave it off for pre-cut paper |
@@ -196,6 +221,7 @@ Only the app on the tablet needs this. The admin site and the guests' download p
 | --- | --- |
 | "The strip did not print" | Check paper, lid, power and cable, then tap **Try printing again**. The photos are safe either way |
 | The strip comes out blank | The paper is in upside down. Turn the roll over |
+| "Only 2 of 4 copies printed" | Load paper, then tap **Print the other 2**. The booth prints only the missing copies. If the last strip came out cut short, print one more with **Reprint last strip** in the staff panel |
 | Paper ran out | Load a roll. Then use **Reprint last strip** in the staff panel, or **Reprint** in Photos |
 | "The camera is not working" | Tap **Try again**. If that fails, restart the app from the staff panel |
 | The guest's page says the photos are on their way | The tablet is offline. The link works by itself once the internet is back. The guest should keep it |

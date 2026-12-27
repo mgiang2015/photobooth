@@ -6,7 +6,7 @@ import { Motion } from '../shared/Motion';
 import type { Template } from '../shared/types';
 import './booth.css';
 import { Capture } from './Capture';
-import { engine } from './engine';
+import { engine, type PrintResult } from './engine';
 import { useBlobUrl, useEngine, useIdle, usePage, usePreloadedPages } from './hooks';
 import { isNative, NativeKiosk } from './native';
 import { Background, Stage, StillThere, ZoneButton } from './Stage';
@@ -18,17 +18,21 @@ type Screen =
   | { at: 'templates' }
   | { at: 'capture'; template: Template; shots: number[]; photos: HTMLCanvasElement[] }
   | { at: 'review'; template: Template; photos: HTMLCanvasElement[] }
-  | { at: 'printing'; session: LocalSession }
-  | { at: 'finish'; session: LocalSession; job: Promise<string | null> };
+  | { at: 'printing'; session: LocalSession; copies: number }
+  | { at: 'finish'; session: LocalSession; copies: number; job: Promise<PrintResult> };
 
 const HOLD_MS = 3000;
 
 export function BoothApp() {
-  const { ready } = useEngine();
+  const { ready, settings } = useEngine();
   usePreloadedPages();
   const [screen, setScreen] = useState<Screen>({ at: 'home' });
   const [panel, setPanel] = useState(false);
-  const home = useCallback(() => setScreen({ at: 'home' }), []);
+  /** What this guest chose, kept while they retake photos. */
+  const [chosen, setChosen] = useState<number | null>(null);
+  const most = settings.chooseCopies ? settings.maxCopies : settings.copies;
+  const copies = Math.min(most, chosen ?? settings.copies);
+  const home = useCallback(() => { setChosen(null); setScreen({ at: 'home' }); }, []);
 
   useEffect(() => { if (isNative) void NativeKiosk.enter().catch(() => {}); }, []);
   useEffect(() => { engine.busy = screen.at !== 'home' || panel; }, [screen, panel]);
@@ -50,11 +54,12 @@ export function BoothApp() {
       )}
       {screen.at === 'review' && (
         <Review template={screen.template} photos={screen.photos} onIdle={home}
+          copies={copies} most={settings.chooseCopies ? most : 1} onCopies={setChosen}
           onRetake={(shots) => setScreen({ at: 'capture', template: screen.template, photos: screen.photos, shots })}
-          onSaved={(session) => setScreen({ at: 'printing', session })} />
+          onSaved={(session) => setScreen({ at: 'printing', session, copies })} />
       )}
-      {screen.at === 'printing' && <Printing session={screen.session} onNext={(job) => setScreen({ at: 'finish', session: screen.session, job })} />}
-      {screen.at === 'finish' && <Finish session={screen.session} job={screen.job} onDone={home} />}
+      {screen.at === 'printing' && <Printing session={screen.session} copies={screen.copies} onNext={(job) => setScreen({ ...screen, at: 'finish', job })} />}
+      {screen.at === 'finish' && <Finish session={screen.session} copies={screen.copies} job={screen.job} onDone={home} />}
       {panel && <StaffPanel onClose={() => setPanel(false)} />}
       {DEMO && !panel && <div className="demo">Demo: photos stay in this browser</div>}
     </div>
@@ -159,8 +164,21 @@ function Templates({ onPick, onBack }: { onPick: (t: Template) => void; onBack: 
   );
 }
 
-function Review({ template, photos, onRetake, onSaved, onIdle }: {
+/** Minus and plus around the number of copies. Drawn by the app, also on pictures with their own buttons, because the number changes. */
+function Copies({ value, most, disabled, onChange }: { value: number; most: number; disabled: boolean; onChange: (n: number) => void }) {
+  return (
+    <div className="copies" role="group" aria-label="Copies to print">
+      <button aria-label="One copy more" disabled={disabled || value >= most} onClick={() => onChange(value + 1)}>+</button>
+      <output><b>{value}</b><small>{value === 1 ? 'copy' : 'copies'}</small></output>
+      <button aria-label="One copy fewer" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}>−</button>
+    </div>
+  );
+}
+
+function Review({ template, photos, copies, most, onCopies, onRetake, onSaved, onIdle }: {
   template: Template; photos: HTMLCanvasElement[];
+  /** `most` is 1 when guests have no choice. */
+  copies: number; most: number; onCopies: (n: number) => void;
   onRetake: (shots: number[]) => void; onSaved: (s: LocalSession) => void; onIdle: () => void;
 }) {
   const { settings, config } = useEngine();
@@ -201,11 +219,13 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
   };
 
   const alt = 'Your strip, as it will print';
+  const quantity = most > 1 && <Copies value={copies} most={most} disabled={saving} onChange={onCopies} />;
   if (look.ownText) return (
     <>
       <Background look={look} />
       <Stage look={look}>
         <div className="zone fit" style={look.zone('strip')}>{proof && <img className="proof" src={proof} alt={alt} />}</div>
+        {quantity && <div className="zone amount" style={look.zone('copies')}>{quantity}</div>}
         <ZoneButton look={look} zone="print" label="Print" disabled={!strip || saving} onClick={accept} />
         {problem && <div className="notice" role="alert"><p>{problem}</p><button className="soft" onClick={onIdle}>Start over</button></div>}
       </Stage>
@@ -221,6 +241,7 @@ function Review({ template, photos, onRetake, onSaved, onIdle }: {
         <h2>Happy with it?</h2>
         <p>Prints in black and white. Your download is in colour.</p>
         {problem && <p className="printing bad" role="alert">{problem}</p>}
+        {quantity}
         <button className="big" disabled={!strip || saving} onClick={accept}>Print it</button>
         <div className="retakes">
           {photos.length > 1 && photos.map((_, i) => (
@@ -244,10 +265,10 @@ const LONGEST_CLIP_MS = 20_000;
 const PRINT_WAIT_MS = 45_000;
 
 /** Shown until the strip is printed and the animation has played once. A failed print moves on at once. */
-function Printing({ session, onNext }: { session: LocalSession; onNext: (job: Promise<string | null>) => void }) {
+function Printing({ session, copies, onNext }: { session: LocalSession; copies: number; onNext: (job: Promise<PrintResult>) => void }) {
   const look = usePage('printing');
   const strip = useBlobUrl(session.final);
-  const job = useRef<Promise<string | null>>(undefined);
+  const job = useRef<Promise<PrintResult>>(undefined);
   const next = useRef(onNext);
   next.current = onNext;
   // Just short of the clip's length, so it does not visibly start again.
@@ -256,9 +277,9 @@ function Printing({ session, onNext }: { session: LocalSession; onNext: (job: Pr
   useEffect(() => {
     if (look.loading) return;
     let live = true;
-    const print = (job.current ??= engine.printSession(session));
+    const print = (job.current ??= engine.printSession(session, copies));
     const played = pause(shown);
-    void Promise.race([print.then((problem) => (problem ? undefined : played)), pause(PRINT_WAIT_MS)])
+    void Promise.race([print.then(({ problem }) => (problem ? undefined : played)), pause(PRINT_WAIT_MS)])
       .then(() => { if (live) next.current(print); });
     return () => { live = false; };
   }, [look.loading]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -288,19 +309,25 @@ function Printing({ session, onNext }: { session: LocalSession; onNext: (job: Pr
   );
 }
 
-function Finish({ session, job, onDone }: { session: LocalSession; job: Promise<string | null>; onDone: () => void }) {
+function Finish({ session, copies, job, onDone }: { session: LocalSession; copies: number; job: Promise<PrintResult>; onDone: () => void }) {
   const { settings } = useEngine();
   const look = usePage('finish');
   const url = downloadUrl(session.session.token);
   const [svg, setSvg] = useState('');
   const [print, setPrint] = useState<'busy' | 'ok' | 'bad'>('busy');
+  /** Copies that still have to come out. */
+  const [missing, setMissing] = useState(copies);
   const left = useIdle(print === 'busy' ? null : settings.finishSeconds, onDone);
 
-  const follow = async (p: Promise<string | null>) => {
+  const follow = async (p: Promise<PrintResult>) => {
     setPrint('busy');
-    setPrint((await p) ? 'bad' : 'ok');
+    const { problem, printed } = await p;
+    setMissing((n) => n - printed);
+    setPrint(problem ? 'bad' : 'ok');
   };
-  const run = () => follow(engine.printSession(session));
+  const run = () => follow(engine.printSession(session, missing));
+  const failed = `${missing < copies ? `Only ${copies - missing} of ${copies} copies printed.` : copies > 1 ? 'The strips did not print.' : 'The strip did not print.'} Your photos are safe: scan the code, and tell a member of staff.`;
+  const retry = missing < copies ? `Print the other ${missing > 1 ? missing : 'one'}` : 'Try printing again';
   useEffect(() => {
     void QRCode.toString(url, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then(setSvg);
     void follow(job);
@@ -316,8 +343,8 @@ function Finish({ session, job, onDone }: { session: LocalSession; job: Promise<
         <div className="zone qr" style={look.zone('qr')} data-url={url} data-print={print} dangerouslySetInnerHTML={{ __html: svg }} />
         {print === 'bad' && (
           <div className="notice" role="alert">
-            <p>The strip did not print. Your photos are safe: scan the code, and tell a member of staff.</p>
-            <button className="soft" onClick={run}>Try printing again</button>
+            <p>{failed}</p>
+            <button className="soft" onClick={run}>{retry}</button>
           </div>
         )}
       </Stage>
@@ -331,12 +358,12 @@ function Finish({ session, job, onDone }: { session: LocalSession; job: Promise<
       <div className="side">
         <h2>Scan for your photos</h2>
         <p>Point your phone's camera at the code to download them in colour. The link works for {settings.retentionDays} days.</p>
-        {print === 'busy' && <p className="printing" role="status">Printing your strip…</p>}
-        {print === 'ok' && <p className="printing" role="status">Your strip is on its way out of the printer.</p>}
+        {print === 'busy' && <p className="printing" role="status">{copies > 1 ? `Printing your ${copies} strips…` : 'Printing your strip…'}</p>}
+        {print === 'ok' && <p className="printing" role="status">{copies > 1 ? `Your ${copies} strips are on their way out of the printer.` : 'Your strip is on its way out of the printer.'}</p>}
         {print === 'bad' && (
           <>
-            <p className="printing bad" role="alert">The strip did not print. Your photos are safe: scan the code, and tell a member of staff.</p>
-            <button className="soft" onClick={run}>Try printing again</button>
+            <p className="printing bad" role="alert">{failed}</p>
+            <button className="soft" onClick={run}>{retry}</button>
           </>
         )}
         <button className="big" onClick={onDone}>Done{print !== 'busy' && ` (${left})`}</button>

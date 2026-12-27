@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
-import { EXTENSIONS, PAGE_SIZE, type Backend, type Role } from './backend';
+import { EXTENSIONS, newToken, PAGE_SIZE, type Backend, type Role } from './backend';
 import { SUPABASE_KEY, SUPABASE_URL } from './config';
-import { mergeSettings, type Booth, type BoothEvent, type Command, type Session, type Template } from './types';
+import { mergeSettings, type Album, type Booth, type BoothEvent, type Command, type Session, type Shot, type Template } from './types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Row = Record<string, any>;
@@ -14,6 +14,7 @@ const session = (r: Row): Session => ({
   id: r.id, token: r.token, boothId: r.booth_id, templateName: r.template_name, createdAt: r.created_at,
   expiresAt: r.expires_at, printStatus: r.print_status, finalPath: r.final_path, photoPaths: r.photo_paths,
 });
+const album = (r: Row): Album => ({ id: r.id, token: r.token, name: r.name, startsAt: r.starts_at, endsAt: r.ends_at });
 const command = (r: Row): Command => ({
   id: r.id, boothId: r.booth_id, kind: r.kind, payload: r.payload, status: r.status, result: r.result,
   createdAt: r.created_at,
@@ -24,6 +25,10 @@ const fetchWithTimeout: typeof fetch = (input, init) => {
   const limit = AbortSignal.timeout(45_000);
   return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
 };
+
+/** Functions may see the server under an internal name, so links are put back on the public address. */
+const publicLink = (u: string) => u.replace(/^https?:\/\/[^/]+/, SUPABASE_URL);
+const ROWS = 1000; // the most the server returns at once
 
 function ok<T>(r: { data: T; error: { message: string } | null }): NonNullable<T> {
   if (r.error) throw new Error(r.error.message);
@@ -149,6 +154,15 @@ export function supabaseBackend(area: string): Backend {
       if (before) q = q.lt('created_at', before);
       return ok(await q).map(session);
     },
+    async allSessions() {
+      const rows: Row[] = [];
+      for (;;) {
+        const page = ok(await db.from('sessions').select('*').is('deleted_at', null)
+          .order('created_at').order('id').range(rows.length, rows.length + ROWS - 1));
+        rows.push(...page);
+        if (page.length < ROWS) return rows.map(session);
+      }
+    },
     async photoUrls(paths) {
       if (!paths.length) return [];
       return ok(await photos.createSignedUrls(paths, 3600)).map((l) => l.signedUrl ?? '');
@@ -159,6 +173,10 @@ export function supabaseBackend(area: string): Backend {
         deleted_at: new Date().toISOString(), final_path: null, photo_paths: [],
       }).eq('id', s.id).select('id').single());
     },
+    listAlbums: async () => ok(await db.from('albums').select('*').order('starts_at', { ascending: false })).map(album),
+    addAlbum: async (a) => album(ok(await db.from('albums')
+      .insert({ token: newToken(), name: a.name, starts_at: a.startsAt, ends_at: a.endsAt }).select('*').single())),
+    async deleteAlbum(id) { ok(await db.from('albums').delete().eq('id', id).select('id').single()); },
     async listEvents({ boothId, problemsOnly }) {
       let q = db.from('events').select('*').order('at', { ascending: false }).limit(200);
       if (boothId) q = q.eq('booth_id', boothId);
@@ -180,8 +198,15 @@ export function supabaseBackend(area: string): Backend {
     async download(token) {
       const { data, error } = await db.functions.invoke('download', { body: { token } });
       if (error) return { status: error.context?.status === 400 ? 'invalid' : 'error' };
-      // Functions may see the server under an internal name, so links are put back on the public address.
-      if (data.status === 'ready') data.images = data.images.map((u: string) => u.replace(/^https?:\/\/[^/]+/, SUPABASE_URL));
+      if (data.status === 'ready') data.images = data.images.map(publicLink);
+      return data;
+    },
+    async album(token, page) {
+      const { data, error } = await db.functions.invoke('album', { body: { token, page } });
+      if (error) return { status: error.context?.status === 400 ? 'invalid' : 'error' };
+      if (data.status === 'ready') {
+        data.shots = data.shots.map((s: Shot) => ({ ...s, strip: publicLink(s.strip), photos: s.photos.map(publicLink) }));
+      }
       return data;
     },
   };

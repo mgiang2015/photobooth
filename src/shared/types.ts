@@ -30,7 +30,11 @@ export type CameraSide = 'right' | 'left' | 'top' | 'bottom' | 'none';
 export interface Settings {
   eventName: string;
   countdownSeconds: number;
+  /** Printed for each session, or the number guests start from when they can choose. */
   copies: number;
+  /** Guests set the number of copies on the print page, up to maxCopies. */
+  chooseCopies: boolean;
+  maxCopies: number;
   idleSeconds: number;
   finishSeconds: number;
   retentionDays: number;
@@ -54,6 +58,8 @@ export const DEFAULT_SETTINGS: Settings = {
   eventName: '',
   countdownSeconds: 3,
   copies: 1,
+  chooseCopies: true,
+  maxCopies: 6,
   idleSeconds: 60,
   finishSeconds: 60,
   retentionDays: 30,
@@ -86,6 +92,16 @@ export interface Session {
   finalPath: string | null;
   photoPaths: string[];
 }
+
+/** One link for all photos taken between two moments. */
+export interface Album { id: string; token: string; name: string; startsAt: string; endsAt: string }
+
+/** One guest's strip and photos, as links that work for an hour. */
+export interface Shot { createdAt: string; expiresAt: string; strip: string; photos: string[] }
+
+export type AlbumResult =
+  | { status: 'expired' | 'invalid' | 'error' }
+  | { status: 'ready'; name: string; total: number; more: boolean; shots: Shot[] };
 
 export type Level = 'info' | 'warn' | 'error';
 
