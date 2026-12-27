@@ -20,11 +20,11 @@ The app runs in **demo mode** when no server is configured. Everything stays on 
    npm install
    npx supabase login
    npx supabase link --project-ref YOUR-PROJECT-REF
-   npx supabase db push
+   npx supabase db push --remote
    npx supabase functions deploy download cleanup
    ```
 
-   The project ref is the part before `.supabase.co` in the project's address.
+   The project ref is the part before `.supabase.co` in the project's address. `--remote` sends the database changes to that project. Without it, the command looks for a database on your own computer and stops with "connection refused". It may ask for the database password you chose when you created the project.
 3. In the Supabase dashboard, open **Authentication > Sign In / Providers** and switch off **Allow new users to sign up**.
 4. Open **Authentication > Users > Add user > Create new user** and create two kinds of account, with **Auto Confirm User** on:
    - one for each admin, with their own email address
