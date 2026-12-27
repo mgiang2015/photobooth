@@ -76,7 +76,7 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - The built-in page is the "Your Receipt Is Printing" clip, 10 seconds long. It is an animated picture, not a video, so it plays on every phone and tablet. It also shows if the device cannot play your clip. iPhones may refuse videos in Low Power Mode.
 - On the camera page, the Retake and Confirm buttons in your picture light up when guests can use them.
 
-- On the camera page, a yellow "Look here" arrow shows guests where the camera is. The words disappear when the countdown starts, and the arrow disappears when the photo is taken. It also shows on top of your own picture. You can move it to another side or switch it off under **Settings**.
+- On the camera page, a white arrow with pulsing rings shows guests where the camera is. It disappears when the photo is taken. It also shows on top of your own picture. You can move it to another side or switch it off under **Settings**.
 
 ### Tips for designs with their own buttons
 
@@ -131,7 +131,7 @@ Photos are deleted automatically after 30 days. You can change that under Settin
 | Countdown | Seconds before each photo |
 | Start over after | How long the booth waits when nobody touches it |
 | Show the QR code for | How long guests have to scan it |
-| Camera position on the tablet | Where the "Look here" arrow points before each photo. Choose the side that has the camera while the tablet stands in the booth. On an upright OPPO Pad 3 that is the middle of the right side, which is the default. If you turn the tablet upside down, choose the left side |
+| Camera position on the tablet | Where the white arrow points before each photo. Choose the side that has the camera while the tablet stands in the booth. On an upright OPPO Pad 3 that is the middle of the right side, which is the default. If you turn the tablet upside down, choose the left side |
 | Mirror the photos | Saves photos as in a mirror. Writing then reads backwards |
 | Let guests choose how many copies | Shows **−** and **+** on the print page. Untick it to print the same number every time |
 | Most copies guests can choose | The highest number on the print page, from 2 to 10. It starts at 6. Each copy uses about 25 cm of paper |

@@ -45,7 +45,7 @@ export function SettingsPage() {
         {num('countdownSeconds', 'Countdown (seconds)', 'Before each photo.', 1, 10)}
         {num('idleSeconds', 'Start over after (seconds)', 'When nobody touches the screen.', 20, 600)}
         {num('finishSeconds', 'Show the QR code for (seconds)', 'Before the booth returns to the home page.', 15, 600)}
-        <label className="f">Camera position on the tablet<small>A "Look here" arrow points there before each photo.</small>
+        <label className="f">Camera position on the tablet<small>A white arrow points there before each photo.</small>
           <select value={s.cameraSide} onChange={(e) => setS({ ...s, cameraSide: e.target.value as CameraSide })}>
             <option value="right">Middle of the right side</option>
             <option value="left">Middle of the left side</option>

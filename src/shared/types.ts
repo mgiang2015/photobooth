@@ -45,7 +45,7 @@ export interface Settings {
   /** Adds the code below the picture, which makes the print longer than the template. */
   printQr: boolean;
   mirrorPhotos: boolean;
-  /** The side that the "Look here" arrow points to. 'none' hides it. */
+  /** The side that the camera arrow points to. 'none' hides it. */
   cameraSide: CameraSide;
   pin: string;
   backgrounds: Record<PageKey, string | null>;

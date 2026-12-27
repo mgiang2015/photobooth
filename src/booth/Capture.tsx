@@ -6,7 +6,7 @@ import { paintVideo } from '../shared/videoCanvas';
 import { cameraProblem, closeCamera, grab, openCamera } from './camera';
 import { engine } from './engine';
 import { useEngine, useIdle, usePage, type PageLook } from './hooks';
-import { LookHere } from './LookHere';
+import { CameraArrow } from './CameraArrow';
 import { Background, Stage, StillThere, ZoneButton } from './Stage';
 
 const wait = (ms: number, signal: AbortSignal) =>
@@ -15,7 +15,7 @@ const wait = (ms: number, signal: AbortSignal) =>
     signal.addEventListener('abort', () => { clearTimeout(t); no(signal.reason); }, { once: true });
   });
 
-/** Pause before the countdown. The first photo gets longer, so guests can read where to look. */
+/** Pause before the countdown. The first photo gets longer, so guests can find the camera. */
 const FIRST_READY_MS = 2600;
 const READY_MS = 1200;
 
@@ -162,7 +162,7 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
           <div className="pips">{shots.map((s, i) => <i key={s} className={i < step || (i === step && (phase === 'shot' || choosing)) ? 'done' : i === step ? 'now' : ''} />)}</div>
         </div>
       )}
-      {(phase === 'ready' || phase === 'count') && <LookHere side={settings.cameraSide} quiet={phase === 'count'} />}
+      {(phase === 'ready' || phase === 'count') && <CameraArrow side={settings.cameraSide} />}
       {choosing && <StillThere left={left} />}
     </>
   );
