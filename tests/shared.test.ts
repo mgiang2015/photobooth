@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bitmapToRgba, dither, encodePrint, readStatus, type PrinterProfile } from '../src/shared/escpos';
+import { bitmapToRgba, dither, encodePrint, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
 import { coverCrop, detectSlots, orderSlots } from '../src/shared/slots';
 
 const art = (w: number, h: number, holes: [number, number, number, number][]) => {
@@ -109,11 +109,13 @@ describe('encodePrint', () => {
   ] as const)('%s at %i dots: a printer with a small buffer loses no rows', (imageCommand, width) => {
     const rowBytes = Math.ceil(width / 8);
     const bmp = { width, height: 1003, data: Uint8Array.from({ length: rowBytes * 1003 }, (_, i) => (i * 31 + (i >> 8)) & 255) };
-    const p: PrinterProfile = { widthDots: width, imageCommand, cut: true, feedLines: 4 };
-    const { rows, cuts } = parse(encodePrint(bmp, p, 2));
-    expect(cuts).toBe(2);
-    expect(rows).toHaveLength(2006);
-    expect(Buffer.concat(rows.slice(1003)).equals(Buffer.from(bmp.data))).toBe(true);
+    for (const sliceBytes of [undefined, ...Object.values(SLICE_BYTES)]) {
+      const p: PrinterProfile = { widthDots: width, imageCommand, sliceBytes, cut: true, feedLines: 4 };
+      const { rows, cuts } = parse(encodePrint(bmp, p, 2));
+      expect(cuts).toBe(2);
+      expect(rows).toHaveLength(2006);
+      expect(Buffer.concat(rows.slice(1003)).equals(Buffer.from(bmp.data))).toBe(true);
+    }
   });
 });
 

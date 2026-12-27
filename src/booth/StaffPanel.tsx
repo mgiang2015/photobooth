@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION, DEMO } from '../shared/config';
-import type { PrinterProfile } from '../shared/escpos';
+import { SLICE_BYTES, type PrinterProfile } from '../shared/escpos';
 import { DEFAULT_PIN } from '../shared/types';
 import { engine } from './engine';
 import { useEngine } from './hooks';
@@ -155,6 +155,13 @@ function PrinterSetup({ config }: { config: LocalConfig }) {
           <select value={p.imageCommand} onChange={(e) => profile({ imageCommand: e.target.value as PrinterProfile['imageCommand'] })}>
             <option value="raster">Standard (GS v 0)</option>
             <option value="graphics">Newer Epson (GS ( L)</option>
+          </select>
+        </label>
+        <label>Picture slices
+          <select value={p.sliceBytes ?? SLICE_BYTES.normal} onChange={(e) => profile({ sliceBytes: Number(e.target.value) })}>
+            <option value={SLICE_BYTES.normal}>Normal</option>
+            <option value={SLICE_BYTES.large}>Large (fewer faint lines)</option>
+            <option value={SLICE_BYTES.small}>Small (if parts are missing)</option>
           </select>
         </label>
         <label className="row"><input type="checkbox" checked={p.cut} onChange={(e) => profile({ cut: e.target.checked })} />Cut the paper after each strip</label>

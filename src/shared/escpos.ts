@@ -5,6 +5,8 @@ export interface PrinterProfile {
   widthDots: number;
   /** 'raster' is GS v 0, understood by nearly every printer. 'graphics' is GS ( L, for newer Epson models. */
   imageCommand: 'raster' | 'graphics';
+  /** Most picture bytes in one command. Missing in settings saved before 0.5.3. */
+  sliceBytes?: number;
   cut: boolean;
   feedLines: number;
 }
@@ -73,12 +75,13 @@ export function bitmapToRgba(b: Bitmap): Uint8ClampedArray<ArrayBuffer> {
 /**
  * The most picture bytes in one command. Cheap printers keep about 8 KB of each picture command and
  * silently drop the rest, which shows as slices missing at regular distances down the strip.
+ * Smaller slices are safer, but some printers leave a faint line where one slice meets the next.
  */
-const BAND_BYTES = 4096;
+export const SLICE_BYTES = { small: 2048, normal: 4096, large: 7680 };
 
 export function encodePrint(b: Bitmap, profile: PrinterProfile, copies = 1): Uint8Array {
   const rowBytes = Math.ceil(b.width / 8);
-  const bandRows = Math.max(8, Math.floor(BAND_BYTES / rowBytes / 8) * 8);
+  const bandRows = Math.max(8, Math.floor((profile.sliceBytes ?? SLICE_BYTES.normal) / rowBytes / 8) * 8);
   const chunks: Uint8Array[] = [];
   const cmd = (...bytes: number[]) => { chunks.push(Uint8Array.from(bytes)); };
 
