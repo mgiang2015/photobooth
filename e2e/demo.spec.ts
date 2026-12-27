@@ -333,6 +333,14 @@ test('staff panel needs the PIN and runs the tests', async ({ page }) => {
     return b[at + 6];
   })).toBe(96);
 
+  // Moved 1.5 mm to the left, the test strip's border still prints whole, and the blank is on the right.
+  await page.getByLabel('Centre the print').selectOption('-1.5');
+  await page.evaluate(() => { window.__printed = []; });
+  await page.getByRole('button', { name: 'Test print' }).click();
+  const moved = await printed(page, 0);
+  const middle = Array.from({ length: moved.width }, (_, x) => moved.rgba[(100 * moved.width + x) * 4] === 0);
+  expect([moved.width, middle.indexOf(true), middle.lastIndexOf(true)]).toEqual([640, 0, 615]);
+
   await page.evaluate(() => { window.__printed = []; });
   await page.getByRole('button', { name: 'Compare print methods' }).click();
   await expect(page.getByText('Comparison sheet sent')).toBeVisible();
