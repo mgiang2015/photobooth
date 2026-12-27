@@ -340,7 +340,7 @@ export class Engine {
     try {
       await printComparison(config, sample);
       this.printerIs(null);
-      return 'Comparison sheet sent. Pick the letter that looks best under Print method.';
+      return 'Comparison sheet sent. Pick the letter that looks best under Print method. For A, tick the box for one piece.';
     } catch (e) {
       this.printerIs(text(e));
       await this.log('error', 'PRINT_FAILED', text(e), { test: true, connection: config.connection.type });

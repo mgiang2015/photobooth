@@ -10,6 +10,8 @@ export interface PrinterProfile {
   imageCommand: 'raster' | 'graphics' | 'columns';
   /** Most picture bytes in one command, see SLICE_BYTES. Not used for columns. Missing in settings saved before 0.5.3. */
   sliceBytes?: number;
+  /** Sends the whole strip as one picture, whatever the command and slices above say. */
+  onePiece?: boolean;
   /** Moves the print to centre it on the paper: below 0 to the left, above 0 to the right. */
   shiftMm?: number;
   cut: boolean;
@@ -110,7 +112,7 @@ const MAX_ROWS = 2303;
 
 export type PrintMethod = Pick<PrinterProfile, 'imageCommand' | 'sliceBytes'> & { letter: string; label: string };
 
-/** The choices in the staff panel. The first six are on the comparison sheet. */
+/** Ways of sending a picture. The first six are on the comparison sheet. A has its own switch, see isOnePiece. */
 export const PRINT_METHODS: PrintMethod[] = [
   { letter: 'A', label: 'Standard, in one piece', imageCommand: 'raster', sliceBytes: SLICE_BYTES.whole },
   { letter: 'B', label: 'Standard, large slices', imageCommand: 'raster', sliceBytes: SLICE_BYTES.large },
@@ -122,8 +124,11 @@ export const PRINT_METHODS: PrintMethod[] = [
   { letter: 'H', label: 'Newer Epson, small slices', imageCommand: 'graphics', sliceBytes: SLICE_BYTES.small },
 ];
 
+/** Version 0.6.1 stored this choice as a slice size. */
+export const isOnePiece = (p: PrinterProfile) => p.onePiece ?? p.sliceBytes === SLICE_BYTES.whole;
+
 export const methodOf = (p: PrinterProfile) =>
-  PRINT_METHODS.find((m) => m.imageCommand === p.imageCommand && (m.imageCommand === 'columns' || m.sliceBytes === (p.sliceBytes ?? SLICE_BYTES.normal)))
+  PRINT_METHODS.slice(1).find((m) => m.imageCommand === p.imageCommand && (m.imageCommand === 'columns' || m.sliceBytes === (p.sliceBytes ?? SLICE_BYTES.normal)))
   ?? PRINT_METHODS[2];
 
 /** 24 rows as ESC * wants them: column by column, three bytes each, top dot first. */
@@ -143,7 +148,8 @@ export function joinBytes(parts: Uint8Array[]) {
   return total;
 }
 
-export function encodePrint(b: Bitmap, profile: PrinterProfile, copies = 1): Uint8Array {
+export function encodePrint(b: Bitmap, settings: PrinterProfile, copies = 1): Uint8Array {
+  const profile: PrinterProfile = isOnePiece(settings) ? { ...settings, imageCommand: 'raster', sliceBytes: SLICE_BYTES.whole } : settings;
   const rowBytes = Math.ceil(b.width / 8);
   const byColumns = profile.imageCommand === 'columns';
   const bandRows = byColumns ? 24

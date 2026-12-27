@@ -109,7 +109,7 @@ To build it yourself instead, install Android Studio, create `.env.local` from `
    - **Network**: print the printer's self-test page to find its IP address (usually: hold the feed button while switching it on). Reserve that address in the router.
 2. In the staff panel, under **Printer**, choose the connection, search for the printer or type its address, and choose the **print width**. It starts at 945 dots, which is 80 mm at 300 dpi. Check the printer's resolution: at 203 dpi, choose 576 or 640.
 3. Tap **Test print**. Check that the border is complete on all four sides, the grey steps are visible and the face is clear. If not, see "Printing" in the [support guide](SUPPORT_GUIDE.md).
-4. In the staff panel, press **Compare print methods** and choose the letter that prints smoothest under **Print method**.
+4. In the staff panel, press **Compare print methods** and choose the letter that prints smoothest under **Print method**. For A, tick **Send the whole strip in one piece**.
 5. Tune **Darkness** and **Contrast** in the admin site under Settings, and test again.
 
 ## 6. Lock the tablet
