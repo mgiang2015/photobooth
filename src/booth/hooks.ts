@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { canvas, toBlob } from '../shared/imaging';
 import { isVideo, mayMove } from '../shared/Motion';
 import { boxStyle, BUILT_IN_CLIPS, builtInClip, hasOwnText, zoneBox } from '../shared/pages';
 import type { PageKey } from '../shared/types';
@@ -24,12 +25,15 @@ interface Picture {
   ratio: number;
   /** Set when the picture may move. */
   motion?: Blob;
-  /** Length of a video, when known. */
+  /** Length of a clip, when known. */
   seconds: number;
 }
 /** Kept for the life of the app, so a page never flashes the built-in design while its picture loads. */
 const pictures = new Map<string, Promise<Picture | null>>();
 const ready = new Map<string, Picture>();
+/** Videos that did not open. A phone may allow them once the guest has touched the screen. */
+const refused = new Map<string, PageKey>();
+let retries = 3;
 
 const builtIn = (page: PageKey) => (BUILT_IN_CLIPS[page] ? `built-in:${page}` : null);
 
@@ -43,12 +47,23 @@ async function open(page: PageKey, path: string): Promise<Picture | null> {
       p = { url: URL.createObjectURL(clip.still), ratio: clip.ratio, motion: blob, seconds: clip.seconds };
     } else {
       const img = await createImageBitmap(blob);
-      p = { url: URL.createObjectURL(blob), ratio: img.width / img.height, motion: mayMove(blob) ? blob : undefined, seconds: 0 };
+      const moves = mayMove(blob);
+      let still = blob;
+      if (moves) { // the blurred edges must not move too, which would be slow
+        const { el, ctx } = canvas(img.width, img.height);
+        ctx.drawImage(img, 0, 0);
+        still = await toBlob(el);
+      }
+      p = {
+        url: URL.createObjectURL(still), ratio: img.width / img.height, motion: moves ? blob : undefined,
+        seconds: path === builtIn(page) ? BUILT_IN_CLIPS[page]!.seconds : 0,
+      };
       img.close();
     }
     ready.set(path, p);
     return p;
   } catch (e) {
+    if (blob && isVideo(blob)) refused.set(path, page);
     void engine.log('warn', 'BACKGROUND_UNREADABLE', `This device cannot show the ${page} background: ${e instanceof Error ? e.message : String(e)}`);
     return null;
   }
@@ -60,6 +75,13 @@ function loadPicture(page: PageKey, path: string) {
   return p;
 }
 
+function retryRefused() {
+  if (!refused.size || retries <= 0) return;
+  retries--;
+  for (const [path, page] of refused) { pictures.delete(path); void loadPicture(page, path); }
+  refused.clear();
+}
+
 /** Fetches every page's picture ahead of time. */
 export function usePreloadedPages() {
   const { backgrounds } = useEngine().settings;
@@ -67,6 +89,10 @@ export function usePreloadedPages() {
     for (const page of Object.keys(BUILT_IN_CLIPS) as PageKey[]) void loadPicture(page, builtIn(page)!);
     for (const [page, path] of Object.entries(backgrounds)) if (path) void loadPicture(page as PageKey, path);
   }, [backgrounds]);
+  useEffect(() => {
+    addEventListener('click', retryRefused, true);
+    return () => removeEventListener('click', retryRefused, true);
+  }, []);
 }
 
 /** What a page looks like: the built-in design, or the admin's picture with or without its own text and buttons. */

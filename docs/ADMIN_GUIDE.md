@@ -73,7 +73,7 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - The page stays until the strip has printed **and** the clip has played once, for up to 20 seconds. If printing takes longer, the clip starts again. A clip of 5 to 10 seconds works well, because guests wait for it every time.
 - A GIF or a still picture shows for at least 5 seconds.
 - If the print fails, the page ends at once and guests get their QR code with a message.
-- The built-in page is the "Your Receipt Is Printing" clip, 10 seconds long. It also shows if the tablet cannot play your clip.
+- The built-in page is the "Your Receipt Is Printing" clip, 10 seconds long. It is an animated picture, not a video, so it plays on every phone and tablet. It also shows if the device cannot play your clip. iPhones may refuse videos in Low Power Mode.
 - On the camera page, the Retake and Confirm buttons in your picture light up when guests can use them.
 
 ### Tips for designs with their own buttons

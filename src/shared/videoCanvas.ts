@@ -32,11 +32,18 @@ export async function readClip(blob: Blob): Promise<Clip> {
   v.muted = true;
   v.playsInline = true;
   v.preload = 'auto';
+  v.autoplay = true;
+  // iPhones look at the attributes, and only load a video that is part of the page.
+  v.setAttribute('muted', '');
+  v.setAttribute('playsinline', '');
+  v.className = 'unseen';
+  document.body.append(v);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await new Promise<void>((ok, no) => {
-      timer = setTimeout(() => no(new Error('The video took too long to open.')), 10_000);
-      v.onloadeddata = () => ok();
+      timer = setTimeout(() => no(new Error('The video took too long to open.')), 6000);
+      const seen = () => { if (v.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) ok(); };
+      v.onloadeddata = v.oncanplay = v.onplaying = v.ontimeupdate = seen;
       v.onerror = () => no(new Error('This device cannot play the video.'));
       v.src = url;
       void v.play().catch(() => {}); // iPhones load nothing until a video is asked to play
@@ -51,9 +58,11 @@ export async function readClip(blob: Blob): Promise<Clip> {
     return { still, ratio: v.videoWidth / v.videoHeight, seconds: Number.isFinite(v.duration) ? v.duration : 0 };
   } finally {
     clearTimeout(timer);
-    v.onerror = null;
+    v.onerror = v.onloadeddata = v.oncanplay = v.onplaying = v.ontimeupdate = null;
+    v.pause();
     v.removeAttribute('src');
     v.load();
+    v.remove();
     URL.revokeObjectURL(url);
   }
 }

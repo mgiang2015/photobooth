@@ -255,17 +255,43 @@ test('the printing page plays an uploaded clip, without a visible video', async 
   expect(await booth.evaluate(() => window.__printed!.length)).toBe(1); // printed once, not again for the QR page
 });
 
-test('the built-in clip plays when the admin has not set one', async ({ page }) => {
-  // This browser has no H.264, so it gets a clip it can play.
-  await page.route('**/*.mp4', (r) => r.fulfill({ path: 'e2e/fixtures/clip.webm', contentType: 'video/webm' }));
-  await page.goto('/booth');
+const toPrintingPage = async (page: Page) => {
   await page.getByRole('button', { name: 'Tap to start' }).click();
   await page.getByRole('button', { name: /Big smile/ }).click();
   await page.getByRole('button', { name: 'Confirm' }).click();
   await keepPhotos(page);
   await page.getByRole('button', { name: 'Print it' }).click();
-  await expect(page.locator('.stage[data-page=printing] canvas')).toBeVisible();
-  await expect(page.locator('.qr svg')).toBeVisible();
+};
+const showsBuiltInClip = async (page: Page) => {
+  const clip = page.locator('.stage[data-page=printing] img.motion');
+  await expect(clip).toBeVisible();
+  const first = await clip.screenshot();
+  await page.waitForTimeout(1500);
+  expect((await clip.screenshot()).equals(first)).toBe(false); // it moves
+};
+
+test('the built-in clip plays without any video when the admin has not set one', async ({ page }) => {
+  await page.goto('/booth');
+  await toPrintingPage(page);
+  await showsBuiltInClip(page);
+  await expect(page.locator('video')).toHaveCount(0);
+  await expect(page.locator('.qr svg')).toBeVisible({ timeout: 20_000 });
+});
+
+test('a device that cannot open the uploaded video plays the built-in clip', async ({ page, context }) => {
+  await page.goto('/admin/backgrounds');
+  const card = page.getByRole('region', { name: 'Printing page' });
+  await card.locator('input[type=file]').setInputFiles('e2e/fixtures/clip.webm');
+  await card.getByRole('button', { name: 'Save background' }).click();
+  await expect(card.getByText('Background saved')).toBeVisible();
+  const booth = await context.newPage();
+  await booth.addInitScript(() => {
+    const real = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, 'videoWidth')!;
+    Object.defineProperty(HTMLVideoElement.prototype, 'videoWidth', { get() { return this.srcObject ? real.get!.call(this) : 0; } });
+  });
+  await booth.goto('/booth');
+  await toPrintingPage(booth);
+  await showsBuiltInClip(booth);
 });
 
 test('staff panel needs the PIN and runs the tests', async ({ page }) => {

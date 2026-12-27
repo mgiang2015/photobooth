@@ -16,6 +16,7 @@ export function Motion({ blob }: { blob: Blob }) {
     const v = video.current;
     if (!v) return () => URL.revokeObjectURL(u);
     v.muted = true;
+    v.setAttribute('muted', ''); // React sets only the property
     v.src = u;
     const play = () => { void v.play().catch(() => {}); };
     v.addEventListener('pause', play);
