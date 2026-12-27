@@ -131,6 +131,6 @@ This stops guests from leaving the app, and starts the booth by itself after a r
 - [ ] Change the staff PIN in the admin site under Settings
 - [ ] Take a full session, scan the QR code with a phone on mobile data, and download the photos
 - [ ] Switch Wi-Fi off, take a session, switch it on and check that the photos arrive
-- [ ] Open the printer's lid during a session and check that the booth says the strip did not print
+- [ ] Switch the printer off during a session and check that the booth says the strip did not print
 - [ ] Restart the tablet and check that the booth comes back by itself
 - [ ] Pack spare paper, chargers and a second way online, such as a phone hotspot
