@@ -83,8 +83,8 @@ function Tools({ onClose }: { onClose: () => void }) {
           <button disabled={busy} onClick={act(async () => {
             const last = (await store.sessions()).at(-1);
             if (!last) throw new Error('There is no session to print yet.');
-            const p = await engine.printSession(last, 1);
-            if (p) throw new Error(p);
+            const { problem } = await engine.printSession(last, 1);
+            if (problem) throw new Error(problem);
             return 'Last strip sent to the printer.';
           })}>Reprint last strip</button>
           <button onClick={() => location.reload()}>Restart app</button>

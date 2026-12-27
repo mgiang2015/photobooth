@@ -28,7 +28,9 @@ async function check({ connection: c }: LocalConfig) {
 
 export const checkPrinter = (cfg: LocalConfig) => inTurn(() => check(cfg));
 
-export const print = (cfg: LocalConfig, bitmap: Bitmap, copies: number) => send(cfg, () => encodePrint(bitmap, cfg.profile, copies));
+/** Sends one copy at a time, so a problem part way leaves a count of the copies that did print. */
+export const print = (cfg: LocalConfig, bitmap: Bitmap, copies: number, onPrinted?: () => void) =>
+  send(cfg, () => encodePrint(bitmap, cfg.profile), copies, onPrinted);
 
 /** Prints one sample for each way of sending a picture, so staff can pick the smoothest on this printer. */
 export const printComparison = (cfg: LocalConfig, sample: (m: PrintMethod) => Bitmap) =>
@@ -38,19 +40,23 @@ export const printComparison = (cfg: LocalConfig, sample: (m: PrintMethod) => Bi
     return joinBytes(order.map((m, i) => encodePrint(sample(m), { ...cfg.profile, ...m, feedLines: i < order.length - 1 ? 1 : 4, cut: cfg.profile.cut && i === order.length - 1 })));
   });
 
-const send = (cfg: LocalConfig, build: () => Uint8Array) =>
+const send = (cfg: LocalConfig, build: () => Uint8Array, times = 1, onSent?: () => void) =>
   inTurn(async () => {
     await check(cfg);
     const bytes = build();
-    if (cfg.connection.type === 'simulated') {
-      (window.__printed ??= []).push(bytes);
-      return;
+    for (let n = 0; n < times; n++) {
+      if (cfg.connection.type === 'simulated') {
+        await check(cfg);
+        (window.__printed ??= []).push(bytes);
+      } else {
+        try {
+          await NativePrinter.write({ ...cfg.connection, data: toBase64(bytes) });
+        } catch (e) {
+          throw new Error(`Printing stopped part way: ${message(e)}`);
+        }
+        // Paper can run out during the job. A printer that does not answer here is still busy, not broken.
+        try { await check(cfg); } catch (e) { if (/paper|error/i.test(message(e))) throw e; }
+      }
+      onSent?.();
     }
-    try {
-      await NativePrinter.write({ ...cfg.connection, data: toBase64(bytes) });
-    } catch (e) {
-      throw new Error(`Printing stopped part way: ${message(e)}`);
-    }
-    // Paper can run out during the job. A printer that does not answer here is still busy, not broken.
-    try { await check(cfg); } catch (e) { if (/paper|error/i.test(message(e))) throw e; }
   });
