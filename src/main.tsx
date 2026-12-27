@@ -12,6 +12,7 @@ const Booth = lazy(async () => {
 });
 const Admin = lazy(() => import('./admin/AdminApp'));
 const Download = lazy(() => import('./download/DownloadPage'));
+const Album = lazy(() => import('./download/AlbumPage'));
 
 function DemoIndex() {
   return (
@@ -33,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/booth" element={<Booth />} />
           <Route path="/admin/*" element={<Admin />} />
           <Route path="/p/:token" element={<Download />} />
+          <Route path="/e/:token" element={<Album />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>

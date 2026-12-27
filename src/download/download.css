@@ -7,3 +7,13 @@
 .dl button { width: 100%; margin-top: 14px; padding: 15px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font-weight: 700; font-size: 18px; }
 .dl .shots { display: grid; gap: 32px; margin-top: 44px; }
 .dl .shots button { background: none; color: var(--ink); border: 2px solid var(--ink); }
+.dl.wide { max-width: 980px; }
+.dl button:disabled { opacity: .5; cursor: default; }
+.dl .all { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 14px; margin-bottom: 28px; }
+.dl .all button + button { background: none; color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
+.dl .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 18px; }
+.dl .grid button { margin: 0; padding: 0; border-radius: 0; background: none; }
+.dl .grid img { aspect-ratio: 945 / 2835; object-fit: contain; box-shadow: 0 4px 14px rgb(0 0 0 / .18); }
+.dl dialog { width: min(560px, 100vw - 24px); max-height: calc(100dvh - 24px); padding: 16px 20px 32px; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); }
+.dl dialog::backdrop { background: rgb(0 0 0 / .6); }
+.dl dialog .close { position: sticky; top: 0; z-index: 1; width: auto; margin: 0 0 14px; padding: 10px 20px; }

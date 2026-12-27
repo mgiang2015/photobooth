@@ -1,4 +1,4 @@
-import { getBackend, type Backend, type Role } from '../shared/backend';
+import { getBackend, newToken, type Backend, type Role } from '../shared/backend';
 import { APP_VERSION, DEMO, downloadUrl } from '../shared/config';
 import { compose, methodSample, renderPrint, samplePhoto, testStrip, toBlob } from '../shared/imaging';
 import { dither, type Bitmap, type PrintMethod } from '../shared/escpos';
@@ -365,10 +365,9 @@ export class Engine {
   /** Stores a finished strip on the tablet. From here on the photos survive a restart. */
   async saveSession(t: Template, strip: HTMLCanvasElement, photos: HTMLCanvasElement[]): Promise<LocalSession> {
     const now = Date.now();
-    const bytes = crypto.getRandomValues(new Uint8Array(18));
     const session: Session = {
       id: crypto.randomUUID(),
-      token: btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_'),
+      token: newToken(),
       boothId: null, templateName: t.name, createdAt: new Date(now).toISOString(),
       expiresAt: new Date(now + this.state.settings.retentionDays * 864e5).toISOString(),
       printStatus: 'pending', finalPath: null, photoPaths: [],

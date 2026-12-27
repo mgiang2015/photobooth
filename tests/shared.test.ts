@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { fileName, lastEvent, zipName } from '../src/shared/album';
 import { bitmapToRgba, dither, encodePrint, methodOf, PRINT_METHODS, readStatus, SLICE_BYTES, type PrinterProfile } from '../src/shared/escpos';
 import { coverCrop, detectSlots, fitPicture, keptPart, orderSlots } from '../src/shared/slots';
 
@@ -189,5 +190,29 @@ describe('readStatus', () => {
     // Some printers have no cover, but report it as open after a good print.
     expect(readStatus(Uint8Array.of(0x16, 0x12))).toBeNull();
     expect(readStatus(Uint8Array.of(0x16, 0x72))).toMatch(/paper/);
+  });
+});
+
+describe('sharing an event', () => {
+  const at = (h: number, m = 0) => new Date(2026, 11, 27, h, m).toISOString();
+  const later = new Date(2026, 11, 30).getTime();
+  it('finds the latest event, not an earlier one', () => {
+    expect(lastEvent([at(8, 5), at(19, 42), at(21, 10), at(16, 20)], later))
+      .toEqual({ from: new Date(2026, 11, 27, 16), to: new Date(2026, 11, 27, 22) });
+  });
+  it('includes a last photo taken exactly on the hour', () => {
+    expect(lastEvent([at(20)], later)).toEqual({ from: new Date(2026, 11, 27, 20), to: new Date(2026, 11, 27, 21) });
+  });
+  it('keeps an event across midnight together', () => {
+    expect(lastEvent([at(22), at(25), at(28)], later)?.from).toEqual(new Date(2026, 11, 27, 22));
+  });
+  it('leaves room while the event may still run', () => {
+    expect(lastEvent([at(18, 30)], new Date(at(19)).getTime())?.to).toEqual(new Date(2026, 11, 28, 1));
+  });
+  it('has nothing to suggest without photos', () => expect(lastEvent([])).toBeNull());
+  it('makes names every computer accepts', () => {
+    expect(fileName(4, at(9, 7), 'strip')).toBe('0005_2026-12-27_09-07_strip.jpg');
+    expect(zipName('Zoë & Ben: 27/12')).toBe('Zoë  Ben 2712.zip');
+    expect(zipName('***', 2)).toBe('photobooth part 2.zip');
   });
 });
