@@ -76,7 +76,7 @@ The printing page takes a video or a GIF as well as a still picture. It plays wi
 - The built-in page is the "Your Receipt Is Printing" clip, 10 seconds long. It is an animated picture, not a video, so it plays on every phone and tablet. It also shows if the device cannot play your clip. iPhones may refuse videos in Low Power Mode.
 - On the camera page, the Retake and Confirm buttons in your picture light up when guests can use them.
 
-- On the camera page, a white arrow with pulsing rings shows guests where the camera is. It shows for a moment before each photo and fades out when the countdown starts. It also shows on top of your own picture. You can move it to another side or switch it off under **Settings**.
+- On the camera page, a white arrow with pulsing rings shows guests where the camera is. The arrow fades out when the countdown starts, and the rings keep pulsing until the photo is taken. They also show on top of your own picture. You can move them to another side or switch them off under **Settings**.
 
 ### Tips for designs with their own buttons
 

@@ -1,6 +1,6 @@
 import type { CameraSide } from '../shared/types';
 
-/** Points at the camera in the frame of the tablet, at the middle of one side of the screen. Fades out once `leaving`. */
+/** Points at the camera in the frame of the tablet, at the middle of one side of the screen. Once `leaving`, the arrow fades out and only the rings stay. */
 export function CameraArrow({ side, leaving }: { side: CameraSide; leaving: boolean }) {
   if (side === 'none') return null;
   return (

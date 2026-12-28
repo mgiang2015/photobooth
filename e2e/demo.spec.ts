@@ -95,10 +95,11 @@ test('an arrow shows guests where the camera is', async ({ page }) => {
   expect(box.x + box.width).toBeGreaterThan(900);
   expect(Math.abs(box.y + box.height / 2 - 700)).toBeLessThan(5);
   await expect(page.locator('.count')).toBeVisible();
-  await expect(arrow).toBeHidden(); // gone during the countdown
+  await expect(arrow).toBeHidden(); // gone during the countdown, while the rings go on
+  await expect(page.locator('.rings')).toHaveCSS('visibility', 'visible');
   await expect(page.locator('.count')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible({ timeout: 20_000 });
-  await expect(arrow).toHaveCount(0);
+  await expect(page.locator('.rings')).toHaveCount(0);
   await page.getByRole('button', { name: 'Retake' }).click();
   await expect(arrow).toBeVisible();
 
