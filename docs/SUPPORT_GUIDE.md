@@ -122,6 +122,7 @@ If "hello" prints, the printer is fine: check that the tablet is on the same net
 | Another app is using the camera | Restart the tablet |
 | No camera was found | Restart the tablet. Then try the tablet's own camera app. If that fails too, it is a hardware fault |
 | Test camera says "very dark" | Something covers the lens, or the room is dark. Add a light next to the tablet |
+| The white arrow points away from the camera | Admin site > Settings > **Camera position on the tablet** |
 | Photos are blurry | Clean the lens. Place guests about 1 metre away |
 | The camera image is grey or frozen | Update **Android System WebView** and **Chrome**, then restart |
 

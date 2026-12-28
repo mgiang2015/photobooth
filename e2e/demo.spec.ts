@@ -80,6 +80,44 @@ for (const [name, photos] of [['Big smile', 1], ['Double take', 2], ['The receip
   });
 }
 
+test('an arrow shows guests where the camera is', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 1400 });
+  const toCamera = async () => {
+    await page.goto('/booth');
+    await page.getByRole('button', { name: 'Tap to start' }).click();
+    await page.getByRole('button', { name: /Big smile/ }).click();
+    await page.getByRole('button', { name: 'Confirm' }).click();
+  };
+  const arrow = page.locator('.camera-arrow svg');
+  await toCamera();
+  await expect(arrow).toBeVisible();
+  const box = (await arrow.boundingBox())!;
+  expect(box.x + box.width).toBeGreaterThan(900);
+  expect(Math.abs(box.y + box.height / 2 - 700)).toBeLessThan(5);
+  await expect(page.locator('.count')).toBeVisible();
+  await expect(arrow).toBeHidden(); // gone during the countdown, while the rings go on
+  await expect(page.locator('.rings')).toHaveCSS('visibility', 'visible');
+  await expect(page.locator('.count')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retake' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.rings')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Retake' }).click();
+  await expect(arrow).toBeVisible();
+
+  const choose = async (side: string) => {
+    await page.goto('/admin/settings');
+    await page.getByLabel(/Camera position/).selectOption(side);
+    await page.getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.getByText('Settings saved')).toBeVisible();
+    await toCamera();
+  };
+  await choose('left');
+  await expect(arrow).toBeVisible();
+  expect((await arrow.boundingBox())!.x).toBeLessThan(100);
+  await choose('none');
+  await expect(page.locator('.count')).toBeVisible({ timeout: 20_000 });
+  await expect(arrow).toHaveCount(0);
+});
+
 test('the QR code can also be printed, and scans', async ({ page }) => {
   await page.goto('/admin/settings');
   await page.getByLabel(/Also print the QR code/).check();
@@ -254,6 +292,7 @@ test('pictures with their own text and buttons run the whole booth', async ({ pa
   await expect(double).toHaveAttribute('aria-pressed', 'true');
   await booth.mouse.click(592, 1117); // where the picture has its Confirm button
   await expect(booth.locator('.stage[data-page=capture]')).toBeVisible();
+  await expect(booth.locator('.camera-arrow')).toBeVisible(); // also over the admin's picture
   expect((await booth.locator('.finder video').boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(booth.getByRole('button', { name: 'Retake' })).toBeDisabled();
   await booth.getByRole('button', { name: 'Retake' }).click({ timeout: 20_000 });

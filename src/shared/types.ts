@@ -24,6 +24,9 @@ export interface PageLayout {
   zones: Record<string, Slot>;
 }
 
+/** Where the tablet's camera is, seen from the front as the tablet stands in the booth. */
+export type CameraSide = 'right' | 'left' | 'top' | 'bottom' | 'none';
+
 export interface Settings {
   eventName: string;
   countdownSeconds: number;
@@ -42,6 +45,8 @@ export interface Settings {
   /** Adds the code below the picture, which makes the print longer than the template. */
   printQr: boolean;
   mirrorPhotos: boolean;
+  /** The side that the camera arrow points to. 'none' hides it. */
+  cameraSide: CameraSide;
   pin: string;
   backgrounds: Record<PageKey, string | null>;
   layouts: Partial<Record<PageKey, PageLayout>>;
@@ -62,6 +67,7 @@ export const DEFAULT_SETTINGS: Settings = {
   contrast: 10,
   printQr: false,
   mirrorPhotos: false,
+  cameraSide: 'right',
   pin: DEFAULT_PIN,
   backgrounds: { home: null, templates: null, capture: null, review: null, printing: null, finish: null },
   layouts: {},
