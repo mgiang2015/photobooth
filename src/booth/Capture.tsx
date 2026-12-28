@@ -162,7 +162,7 @@ function Shoot({ slots, shots, onDone, onCancel, look }: CaptureProps & { look: 
           <div className="pips">{shots.map((s, i) => <i key={s} className={i < step || (i === step && (phase === 'shot' || choosing)) ? 'done' : i === step ? 'now' : ''} />)}</div>
         </div>
       )}
-      {(phase === 'ready' || phase === 'count') && <CameraArrow side={settings.cameraSide} />}
+      {(phase === 'ready' || phase === 'count') && <CameraArrow side={settings.cameraSide} leaving={phase === 'count'} />}
       {choosing && <StillThere left={left} />}
     </>
   );
